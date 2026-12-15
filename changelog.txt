@@ -1,1 +1,9 @@
-1.1.1 Since this version we mainly target Ansible 2.0 & ubuntu 16.04 LTS
+1.1.1 (2026-12-15)
+
+Test & provisioning modernization release.
+
+- Reproducible test VM: Ubuntu 26.04 LTS target on libvirt/QEMU + VirtualBox via Vagrant/Molecule (8 GB RAM, 4 vCPU, GUI/spice), with a Poetry-managed Ansible 2.18 / Molecule 25 / ansible-lint toolchain.
+- Recipes are idempotent and lint-clean: `molecule idempotence` reports changed=0 and `molecule verify` passes; moved fragile hkp/apt_key flows to HTTPS keyserver lookup + dearmor + signed-by apt sources, adopted FQCN modules, and added stat/creates/cache_valid_time guards.
+- Modernized and version-bumped many pinned upstreams: Docker helpers, Go, Ruby/chruby + ruby-install, nvm/Node, Python, PostgreSQL client, VirtualBox, lnav, monit, Vivaldi/Zoom/Teams/DBeaver, asdf/pyenv/jenv/tfenv, zellij/kustomize, the Intel NPU driver, and more.
+- Retired dead or broken upstreams to obsolete_tasks/: skype, slack, viber, the legacy VSCode deb, robomongo, hipchat, atom, brackets, truecrypt, lighttable, webmin (DSA-1024 key rejected by modern apt-secure), and pritunl/openfortigui (third-party VPN repos unsupported on 26.04).
+- Added a dual-provider development Vagrantfile and a shared tests/test-base.yml converge play used by both Vagrant provisioning and Molecule.
