@@ -1,36 +1,35 @@
-- name: PyEnv| Ensure git is installed
-  apt:
-    name: {{ item }}
+---
+- name: PyEnv | Install build dependencies
+  ansible.builtin.apt:
+    name:
+      - libbz2-dev
+      - libsqlite3-dev
+      - python3-tk
+      - tk-dev
+      - libffi-dev
+      - libssl-dev
+      - liblzma-dev
+      - git
     state: present
-  become: true
-  with_items:
-    - libbz2-dev
-    - libsqlite3-dev
-    - python3-tk
-    - tk-dev
-    - libffi-dev
-    - libssl-dev
-    - liblzma-dev
-
-  when: ansible_os_family == "Debian"
-
-
-- name: PyEnv| Ensure git is installed
-  apt:
-    name: git
-    state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
   when: ansible_os_family == "Debian"
+  tags:
+    - pyenv
 
 - name: PyEnv | Clone PyEnv repository
-  git:
+  ansible.builtin.git:
     repo: 'https://github.com/pyenv/pyenv.git'
-    dest: '~/.pyenv'
-    update: no
+    dest: "{{ ansible_env.HOME }}/.pyenv"
+    version: "{{ pyenv_version }}"
+  tags:
+    - pyenv
 
 - name: PyEnv | Install pyenv-virtualenv plugin
-  git:
+  ansible.builtin.git:
     repo: 'https://github.com/pyenv/pyenv-virtualenv.git'
-    dest: '~/.pyenv/plugins/pyenv-virtualenv'
-    update: no
-
+    dest: "{{ ansible_env.HOME }}/.pyenv/plugins/pyenv-virtualenv"
+    version: "{{ pyenv_virtualenv_version }}"
+  tags:
+    - pyenv

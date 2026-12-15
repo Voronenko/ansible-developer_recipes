@@ -1,0 +1,315 @@
+---
+- name: Test base recipe subset on Ubuntu 26.04
+  hosts: all
+  become: true
+  vars:
+    root_dir: "{{ playbook_dir }}/.."
+    deploy_user: "{{ ansible_user_id | default('vagrant') }}"
+    python_version: "3.12"
+    go_version: "1.27.5"
+    nvm_version: "0.42.0"
+    nodejs_version: "24"
+    option_nodejs_install_with_nvm: false
+    kustomize_version: "5.7.1"
+    vivaldi_version: "8.3.4191.57-1"
+    zoom_version: "7.2.5.6661"
+    teams_version: "2.35.0"
+    dbeaver_version: "26.3.0"
+    asdf_version: "v0.20.2"
+    pyenv_version: "v2.9.0"
+    pyenv_virtualenv_version: "v1.4.1"
+    jenv_version: "0.6.0"
+    tfenv_version: "v3.2.2"
+    zellij_version: "0.46.1"
+    appimagelauncher_url: "https://github.com/TheAssassin/AppImageLauncher/releases/download/v3.0.0-beta-3/appimagelauncher_3.0.0-beta-2-gha287.96cb937_amd64.deb"
+    robomongo_version: "1.4.4"
+    monit_version: "6.1.0"
+    lnav_version: "0.14.1"
+    npu_driver_url: "https://github.com/intel/linux-npu-driver/releases/download/v1.39.1/linux-npu-driver-v1.39.1.20261119-44517102376-ubuntu2604.tar.gz"
+    level_zero_url: "https://github.com/oneapi-src/level-zero/releases/download/v1.36.0/libze1_1.36.0+u24.04_amd64.deb"
+    anaconda_installer: "Anaconda3-2026.07-1-Linux-x86_64.sh"
+    chruby_version: "0.3.9"
+    ruby_install_version: "0.10.2"
+    ruby_version: "3.4.13"
+    rubies_location: /opt/rubies
+    option_ruby_install_setsystem: false
+    build_packages_debian:
+      - build-essential
+      - libssl-dev
+      - libyaml-dev
+      - libffi-dev
+      - libgdbm-dev
+      - libncurses-dev
+      - libreadline-dev
+      - zlib1g-dev
+      - libcurl4-openssl-dev
+      - curl
+      - git
+    build_packages_redhat:
+      - gcc
+      - gcc-c++
+      - make
+      - openssl-devel
+      - libyaml-devel
+      - libffi-devel
+      - gdbm-devel
+      - ncurses-devel
+      - readline-devel
+      - zlib-devel
+      - libcurl-devel
+      - curl
+      - git
+    docker_credential_pass_version: "0.9.3"
+    docker_credential_base: "https://github.com/docker/docker-credential-helpers/releases/download"
+    docker_apt_url: "https://download.docker.com/linux"
+    docker_apt_keyring: "/etc/apt/keyrings/docker.asc"
+    docker_apt_list: "/etc/apt/sources.list.d/docker.list"
+    ctop_version: "0.7.7"
+    docker_compose_version: "2.36.2"
+    dry_version: "0.11.2"
+    ufw_rules_default:
+      - {policy: allow, direction: outgoing}
+      - {policy: deny, direction: incoming}
+    ufw_rules_allow:
+      - {port: 22, proto: tcp}
+    sshd_config_lines:
+      - {regexp: "^PermitRootLogin.*", line: "PermitRootLogin no"}
+      - {regexp: "^PubkeyAuthentication.*", line: "PubkeyAuthentication yes"}
+      - {regexp: "^ChallengeResponseAuthentication.*", line: "ChallengeResponseAuthentication no"}
+      - {regexp: "^PasswordAuthentication.*", line: "PasswordAuthentication no"}
+      - {regexp: "^MaxAuthTries.*", line: "MaxAuthTries 3"}
+
+  tasks:
+    - name: BASE | Prepare common packages
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_prepare_common_pkgs.yml"
+      tags: [base, common]
+
+    - name: BASE | Git
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_git.yml"
+      tags: [base, git]
+
+    - name: BASE | Python3
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_python3.yml"
+      tags: [base, python3]
+
+    - name: BASE | SSH security
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_ssh_security.yml"
+      tags: [base, ssh]
+
+    - name: BASE | UFW firewall
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_ufw.yml"
+      tags: [base, ufw]
+
+    - name: BASE | Docker
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_docker.yml"
+      tags: [base, docker]
+
+    - name: BASE | Go toolchain
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_go.yml"
+      tags: [base, go]
+
+    - name: BASE | Ruby toolchain
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_ruby.yml"
+      tags: [base, ruby]
+
+    - name: BASE | Node via nvm
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_nvm.yml"
+      tags: [base, nvm]
+
+    - name: BASE | PostgreSQL client
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_postgres_client.yml"
+      tags: [base, postgres]
+
+    - name: BASE | Memcached
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_memcached.yml"
+      tags: [base, memcached]
+
+    - name: BASE | Percona Toolkit
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_percona_toolkit.yml"
+      tags: [base, percona]
+
+    - name: BASE | GitHub CLI
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_github_cli.yml"
+      tags: [base, github_cli]
+
+    - name: BASE | AWS CLI v2
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_awscli_v2.yml"
+      tags: [base, awscli]
+
+    - name: BASE | Google Cloud CLI
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_gcloud.yml"
+      tags: [base, gcloud]
+
+    - name: BASE | Kubernetes tools
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_kube.yml"
+      tags: [base, kube]
+
+    - name: BASE | VSCode
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_vscode.yml"
+      tags: [base, vscode]
+
+    - name: BASE | Google Chrome
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_google_chrome.yml"
+      tags: [base, chrome]
+
+    - name: BASE | Vivaldi
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_browser_vivaldi.yml"
+      tags: [base, vivaldi]
+
+    - name: BASE | Zoom
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_zoom.yml"
+      tags: [base, zoom]
+
+    - name: BASE | Teams for Linux
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_teams.yml"
+      tags: [base, teams]
+
+    - name: BASE | Mattermost
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_mattermost.yml"
+      tags: [base, mattermost]
+
+    - name: BASE | Telegram
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_telegram.yml"
+      tags: [base, telegram]
+
+    - name: BASE | DBeaver
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_dbeawer.yml"
+      tags: [base, dbeaver]
+
+    - name: BASE | asdf version manager
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_asdf.yml"
+      tags: [base, asdf]
+
+    - name: BASE | pyenv
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_python_pyenv.yml"
+      tags: [base, pyenv]
+
+    - name: BASE | jenv
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_jenv.yml"
+      tags: [base, jenv]
+
+    - name: BASE | tfenv
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_tfenv.yml"
+      tags: [base, tfenv]
+
+    - name: BASE | Desktop worktools
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_worktools.yml"
+      tags: [base, worktools]
+
+    - name: BASE | AppImageLauncher
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_appimage_tools.yml"
+      tags: [base, appimage]
+
+    - name: BASE | Logitech Solaar
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_logitech.yml"
+      tags: [base, logitech]
+
+    - name: BASE | Elixir
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_elixir.yml"
+      tags: [base, elixir]
+
+    - name: BASE | Erlang
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_erlang.yml"
+      tags: [base, erlang]
+
+    - name: BASE | Keyless hardware keys
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_keyless_setup.yml"
+      tags: [base, keyless]
+
+    - name: BASE | Smartkeys
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_smartkeys.yml"
+      tags: [base, smartkeys]
+
+    - name: BASE | Log readers
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_log_readers.yml"
+      tags: [base, logreaders]
+
+    - name: BASE | Vagrant
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_vagrant.yml"
+      tags: [base, vagrant]
+
+    - name: BASE | Oracle VirtualBox
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_oracle_virtualbox.yml"
+      tags: [base, virtualbox]
+
+    - name: BASE | Auditd
+      ansible.builtin.include_tasks: "{{ root_dir }}/secure/tasks_auditd.yml"
+      tags: [base, auditd]
+
+    - name: BASE | Debsums
+      ansible.builtin.include_tasks: "{{ root_dir }}/secure/tasks_debsums.yml"
+      tags: [base, debsums]
+
+    - name: BASE | Lynis
+      ansible.builtin.include_tasks: "{{ root_dir }}/secure/tasks_lynis.yml"
+      tags: [base, lynis]
+
+    - name: BASE | RKHunter
+      ansible.builtin.include_tasks: "{{ root_dir }}/secure/tasks_rkhunter.yml"
+      tags: [base, rkhunter]
+
+    - name: BASE | Ubuntu cleanup
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_cleanupubuntu.yml"
+      tags: [base, cleanup]
+
+    - name: BASE | Intel NPU driver
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_linux_npu_driver.yml"
+      tags: [base, npu]
+
+    - name: BASE | Anaconda
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_python_anaconda.yml"
+      tags: [base, anaconda]
+
+    - name: BASE | Apache
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_apache.yml"
+      tags: [base, apache]
+
+    - name: BASE | Monit
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_monit.yml"
+      tags: [base, monit]
+
+    - name: BASE | Supervisord
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_supervisord.yml"
+      tags: [base, supervisord]
+
+    - name: BASE | Nextcloud client
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_nextcloud.yml"
+      tags: [base, nextcloud]
+
+    - name: BASE | Fail2ban
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_fail2ban.yml"
+      tags: [base, fail2ban]
+
+    - name: BASE | Sendmail
+      ansible.builtin.include_tasks: "{{ root_dir }}/tasks_sendmail.yml"
+      tags: [base, sendmail]
+
+  handlers:
+    - name: Restart apache2
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
+      become: true
+
+    - name: Reload fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: reloaded
+      become: true
+
+    - name: Reload sshd
+      ansible.builtin.service:
+        name: sshd
+        state: reloaded
+      become: true
+
+    - name: Restart auditd
+      ansible.builtin.service:
+        name: auditd
+        state: restarted
+      become: true
+
+    - name: Reload udev rules
+      ansible.builtin.command: udevadm control --reload-rules
+      become: true
+      changed_when: false

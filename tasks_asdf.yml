@@ -1,21 +1,40 @@
-- name: Clone asdf-vm repository
+---
+- name: ASDF | Clone asdf-vm repository
   ansible.builtin.git:
     repo: https://github.com/asdf-vm/asdf.git
-    dest: ~/.asdf
-    version: v0.14.1
+    dest: "{{ ansible_env.HOME }}/.asdf"
+    version: "{{ asdf_version }}"
+  tags:
+    - asdf
 
-- name: Ensure dotfiles/completions directory exists
+- name: ASDF | Ensure dotfiles/completions directory exists
   ansible.builtin.file:
-    path: ~/dotfiles/completions
+    path: "{{ ansible_env.HOME }}/dotfiles/completions"
     state: directory
     mode: '0755'
+  tags:
+    - asdf
 
-- name: Copy _asdf to dotfiles/completions
-  ansible.builtin.copy:
-    src: ~/.asdf/completions/_asdf
-    dest: ~/dotfiles/completions/_asdf
+# Modern asdf (Go rewrite, v0.16+) no longer ships a completions/ directory in
+# the git repo; older releases did. Check and copy only what is present.
+- name: ASDF | Check bundled completion files
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.asdf/completions/{{ item }}"
+  loop:
+    - _asdf
+    - asdf.bash
+  register: asdf_completion_stats
+  changed_when: false
+  tags:
+    - asdf
 
-- name: Copy asdf.bash to dotfiles/completions
+- name: ASDF | Copy available completions to dotfiles
   ansible.builtin.copy:
-    src: ~/.asdf/completions/asdf.bash
-    dest: ~/dotfiles/completions/asdf.bash
+    src: "{{ item.stat.path }}"
+    dest: "{{ ansible_env.HOME }}/dotfiles/completions/{{ item.stat.path | basename }}"
+    remote_src: true
+    mode: '0644'
+  loop: "{{ asdf_completion_stats.results }}"
+  when: item.stat.exists
+  tags:
+    - asdf

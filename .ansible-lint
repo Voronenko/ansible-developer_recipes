@@ -1,0 +1,19 @@
+# Ansible-lint rules https://ansible-lint.readthedocs.io/en/latest/configuring/
+exclude_paths:
+  - .ai-files/
+  - .agents/
+  - .codegraph/
+  - .commandcode/
+  - .claude/
+  - squashfs-root/
+  - .vagrant/
+  - molecule/
+offline: false
+quiet: true
+skip_list:
+  - skip_linting
+  - role-name
+use_default_rules: true
+verbosity: 1
+warn_list:
+  - experimental

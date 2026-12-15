@@ -1,0 +1,54 @@
+---
+# OpenFortiGUI (Fortinet SSL VPN GUI). Third-party iteas.at key/repo wrapped
+# best-effort: an upstream keyserver, repo-suite or package outage must not
+# abort the whole provision. Key fetched over the keyserver HTTPS lookup.
+- name: OpenFortiGUI | Optional client install (best effort)
+  tags:
+    - iteas
+    - openfortigui
+  block:
+    - name: OpenFortiGUI | Check apt source present
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/iteas.list
+      register: iteas_apt_exists
+      changed_when: false
+
+    - name: OpenFortiGUI | Download signing key over HTTPS keyserver
+      ansible.builtin.get_url:
+        url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x2FAB19E7CCB7F415"
+        dest: /tmp/iteas.asc
+        mode: '0644'
+      become: true
+      when: not iteas_apt_exists.stat.exists
+
+    - name: OpenFortiGUI | Dearmor key into trusted keyring
+      ansible.builtin.command:
+        cmd: gpg --dearmor -o /etc/apt/keyrings/iteas.gpg /tmp/iteas.asc
+        creates: /etc/apt/keyrings/iteas.gpg
+      become: true
+      when: not iteas_apt_exists.stat.exists
+
+    - name: OpenFortiGUI | Add OpenFortiGUI repo
+      ansible.builtin.copy:
+        content: "deb [signed-by=/etc/apt/keyrings/iteas.gpg] https://apt.iteas.at/iteas {{ ansible_distribution_release }} main\n"
+        dest: /etc/apt/sources.list.d/iteas.list
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+      when: not iteas_apt_exists.stat.exists
+
+    - name: OpenFortiGUI | Install OpenFortiGUI
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400
+        name: openfortigui
+        state: present
+      become: true
+  rescue:
+    - name: OpenFortiGUI | Report non-fatal install failure
+      ansible.builtin.debug:
+        msg: >-
+          OpenFortiGUI was not installed from the third-party iteas.at repo
+          (keyserver/repo suite/package unavailable for this release).
+          Continuing; install openfortigui manually if required.

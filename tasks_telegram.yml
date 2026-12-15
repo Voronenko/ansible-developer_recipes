@@ -1,5 +1,74 @@
-- name: Install AppImageLauncher .deb package
-  package:
+---
+# On newer Ubuntu releases telegram-desktop may be dropped from the repos
+# (26.04/resolute has no package). Prefer distro packages, fall back to the
+# official static build from telegram.org. `apt-cache show` rc is 0 when an
+# installable version exists and 100 when the package is unknown.
+- name: Telegram | Check package availability
+  ansible.builtin.command: apt-cache show telegram-desktop
+  register: telegram_show
+  changed_when: false
+  failed_when: false
+  become: true
+  tags:
+    - telegram
+
+- name: Telegram | Install from distro when available
+  ansible.builtin.apt:
     name: telegram-desktop
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  when: telegram_show.rc == 0
+  tags:
+    - telegram
+
+- name: Telegram | Install official static binary when distro package unavailable
+  when: telegram_show.rc != 0
+  tags:
+    - telegram
+  block:
+    - name: Telegram | Check binary present
+      ansible.builtin.stat:
+        path: /opt/Telegram/Telegram
+      register: telegram_bin
+      changed_when: false
+
+    - name: Telegram | Download official archive
+      ansible.builtin.get_url:
+        url: https://telegram.org/dl/desktop/linux
+        dest: /tmp/telegram.tar.xz
+        mode: '0644'
+      when: not telegram_bin.stat.exists
+
+    - name: Telegram | Extract to /opt
+      ansible.builtin.unarchive:
+        src: /tmp/telegram.tar.xz
+        dest: /opt
+        remote_src: true
+        creates: /opt/Telegram/Telegram
+      become: true
+      when: not telegram_bin.stat.exists
+
+    - name: Telegram | Symlink binary into PATH
+      ansible.builtin.file:
+        src: /opt/Telegram/Telegram
+        dest: /usr/local/bin/telegram-desktop
+        state: link
+        owner: root
+        group: root
+      become: true
+
+    - name: Telegram | Install desktop entry and icon if shipped
+      ansible.builtin.shell: |
+        cp -f /opt/Telegram/telegramdesktop.desktop /usr/share/applications/ 2>/dev/null || true
+        cp -f /opt/Telegram/telegram.png /usr/share/icons/ 2>/dev/null || true
+      args:
+        creates: /usr/share/applications/telegramdesktop.desktop
+      become: true
+
+    - name: Telegram | Clean up archive
+      ansible.builtin.file:
+        path: /tmp/telegram.tar.xz
+        state: absent
+      when: not telegram_bin.stat.exists

@@ -1,29 +1,36 @@
 ---
-  - name: AuditD | Install packages
-    ansible.builtin.apt:
-      pkg:
-        - auditd
-    become: true
-    tags:
+- name: AuditD | Install packages
+  ansible.builtin.apt:
+    name:
       - auditd
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - auditd
 
-  - name: AuditD | Patch /etc/audit/auditd.conf
-    ansible.builtin.lineinfile:
-      dest: /etc/audit/auditd.conf
-      regexp: "{{item.regexp}}"
-      line: "{{item.line}}"
-      insertafter: "{{item.insertafter | default('EOF')}}"
-    with_items: "{{auditd_conf_default_props | default([])}}"
-    become: true
-    tags:
-      - auditd
+- name: AuditD | Patch /etc/audit/auditd.conf
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    insertafter: "{{ item.insertafter | default('EOF') }}"
+    mode: '0640'
+    owner: root
+    group: root
+  loop: "{{ auditd_conf_default_props | default([]) }}"
+  become: true
+  tags:
+    - auditd
+  notify: Restart auditd
 
-  - name: AuditD | Restart service
-    ansible.builtin.service:
-      name: auditd
-      state: restarted
-      enabled: yes
-    when: docker_test is not defined
-    become: true
-    tags:
-      - auditd
+- name: AuditD | Ensure service enabled and started
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: true
+  when: docker_test is not defined
+  become: true
+  tags:
+    - auditd

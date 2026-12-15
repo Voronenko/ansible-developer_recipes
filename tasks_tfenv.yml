@@ -1,12 +1,19 @@
+---
 - name: TFENV | Ensure git is installed
-  apt:
+  ansible.builtin.apt:
     name: git
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
   when: ansible_os_family == "Debian"
+  tags:
+    - tfenv
 
 - name: TFENV | Clone TFENV repository
-  git:
+  ansible.builtin.git:
     repo: 'https://github.com/tfutils/tfenv.git'
-    dest: '~/.tfenv'
-    update: no
+    dest: "{{ ansible_env.HOME }}/.tfenv"
+    version: "{{ tfenv_version }}"
+  tags:
+    - tfenv

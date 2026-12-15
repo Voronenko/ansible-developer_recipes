@@ -1,5 +1,8 @@
-- name: Install Nextcloud Desktop
-  package:
+---
+- name: Nextcloud | Install Nextcloud Desktop
+  ansible.builtin.package:
     name: nextcloud-desktop
     state: present
   become: true
+  tags:
+    - nextcloud

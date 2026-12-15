@@ -1,0 +1,31 @@
+[project]
+name = "ansible-developer-recipes-env"
+version = "0.1.0"
+description = "Poetry-managed Ansible test env: molecule + vagrant (libvirt/virtualbox), ansible-lint"
+authors = [
+    {name = "Vyacheslav Voronenko"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-vagrant (>=1.0.0,<2.0.0)",
+    "testinfra (>=6.0.0,<7.0.0)",
+    "paramiko (>=3.0.0,<6.0.0)",
+    "libvirt-python (>=11.2.0,<12.0.0)",
+    "molecule (==25.1.0)",
+    "molecule-vagrant (>=2.0.0,<3.0.0)",
+    "molecule-plugins (==23.7.0)",
+    "molecule-docker",
+    "ansible (>11,<12)",
+    "ansible-lint (>=25.5.0,<26.0.0)",
+    "yamllint",
+    "docker (>=7.1.0,<8.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false

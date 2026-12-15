@@ -1,60 +1,52 @@
-  # https://github.com/Voronenko/chef-developer_recipes/blob/master/recipes/percona_toolkit.rb
+# https://github.com/Voronenko/chef-developer_recipes/blob/master/recipes/percona_toolkit.rb
+---
+- name: Percona | Check compatibility
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] == 'Debian'
+  tags:
+    - percona
 
-  - debug: var=ansible_facts['os_family']
+- name: Percona | Check if is present
+  ansible.builtin.stat:
+    path: /usr/bin/pt-deadlock-logger
+  register: percona_present
+  changed_when: false
+  tags:
+    - percona
+    - setup
 
-  - name: Percona| Check compability
-    assert:
-      that: ansible_facts['os_family'] == 'Debian'
-    tags:
-      -percona
+- name: Percona | Download percona-release package
+  ansible.builtin.get_url:
+    url: https://repo.percona.com/apt/percona-release_latest.generic_all.deb
+    dest: /tmp/percona-release_latest.generic_all.deb
+    mode: '0644'
+  when: not percona_present.stat.exists
+  tags:
+    - percona
+    - setup
 
-  - name: Percona | Check if is present
-    command: test -x /usr/bin/pt-deadlock-logger
-    ignore_errors: yes
-    register: percona_present
-    tags:
-        -percona
-        -setup
+- name: Percona | Install Percona repository package
+  ansible.builtin.apt:
+    deb: /tmp/percona-release_latest.generic_all.deb
+  when: not percona_present.stat.exists
+  become: true
+  tags:
+    - percona
+    - setup
 
-  - name: Percona | Download percona-release package
-    get_url:
-      url: https://repo.percona.com/apt/percona-release_latest.generic_all.deb
-      dest: /tmp/percona-release_latest.generic_all.deb
-    when: percona_present is failed
-    tags:
-        -percona
-        -setup
-
-  - name: Percona | Install Percona repository package
-    apt:
-      deb: /tmp/percona-release_latest.generic_all.deb
-    when: percona_present is failed
-    become: true
-    tags:
-        -percona
-        -setup
-
-
-  - name: Percona | Update APT package list
-    apt:
-      update_cache: yes
-    become: true
-    when: percona_present is failed
-    tags:
-        -percona
-        -setup
-
-  - name: Percona | Install
-    apt:
-      update-cache: yes
-      force: yes
-      state: present
-      pkg: percona-toolkit
-    when: ansible_os_family == "Debian" and percona_present is failed
-    become: yes
-    tags:
-        -percona
-        -setup
+- name: Percona | Install toolkit
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+    state: present
+    name: percona-toolkit
+  when:
+    - ansible_os_family == "Debian"
+    - not percona_present.stat.exists
+  become: true
+  tags:
+    - percona
+    - setup
 
 # usage
 # Locks:  pt-deadlock-logger --daemonize --run-time=3000 --user=root --password=rootpass --create-dest-table --dest D=test_LCX,t=deadlocks,h=127.0.0.1

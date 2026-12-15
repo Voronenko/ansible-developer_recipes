@@ -1,0 +1,58 @@
+---
+# Base subset verification. Runs as part of `molecule test` after idempotence.
+- name: Verify base recipe subset
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Collect package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert git is installed
+      ansible.builtin.assert:
+        that:
+          - "'git' in ansible_facts.packages"
+        fail_msg: "git is not installed"
+
+    - name: Verify | Assert common packages are installed
+      ansible.builtin.assert:
+        that:
+          - "'gettext' in ansible_facts.packages"
+        fail_msg: "gettext is not installed"
+
+    - name: Verify | Assert python3 is installed
+      ansible.builtin.assert:
+        that:
+          - "'python3' in ansible_facts.packages"
+        fail_msg: "python3 is not installed"
+
+    - name: Verify | Docker binary exists
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: verify_docker_bin
+
+    - name: Verify | Assert docker is installed
+      ansible.builtin.assert:
+        that:
+          - verify_docker_bin.stat.exists
+        fail_msg: "docker binary is missing"
+
+    - name: Verify | Docker daemon answers
+      ansible.builtin.command: /usr/bin/docker version --format '{{ '{{' }}.Server.Version{{ '}}' }}'
+      register: verify_docker_version
+      changed_when: false
+
+    - name: Verify | Report docker version
+      ansible.builtin.debug:
+        var: verify_docker_version.stdout
+
+    - name: Verify | UFW status
+      ansible.builtin.command: /usr/sbin/ufw status verbose
+      register: verify_ufw_status
+      changed_when: false
+      failed_when: false
+
+    - name: Verify | Report ufw status
+      ansible.builtin.debug:
+        var: verify_ufw_status.stdout

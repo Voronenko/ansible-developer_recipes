@@ -1,17 +1,45 @@
-- name: Install gettext
-  apt:
+---
+- name: COMMON | Install gettext
+  ansible.builtin.apt:
     name: gettext
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
   when: ansible_os_family == 'Debian'
+  tags:
+    - common
 
-- name: Install required packages for gnome plugins
-  apt:
+- name: COMMON | Install base archive, download and keyring tools
+  ansible.builtin.apt:
+    name:
+      - unzip
+      - zip
+      - xz-utils
+      - curl
+      - ca-certificates
+      - gnupg
+      - apt-transport-https
+      - software-properties-common
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  when: ansible_os_family == 'Debian'
+  tags:
+    - common
+
+- name: COMMON | Install required packages for gnome plugins
+  ansible.builtin.apt:
     name:
       - gir1.2-gtop-2.0
       - gir1.2-nm-1.0
       - gir1.2-clutter-1.0
       - gnome-system-monitor
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
   when: ansible_os_family == 'Debian'
+  tags:
+    - common

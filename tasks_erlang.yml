@@ -1,25 +1,21 @@
 ---
-  - name: ERLANG | Add signing key
-    apt_key: url=https://packages.erlang-solutions.com/ubuntu/erlang_solutions.asc state=present
-    become: yes
-    tags:
-      - erlang
+# Erlang is installed from Ubuntu universe (the erlang-solutions.com
+# third-party repo is unreliable and its key flow deprecated).
+- name: ERLANG | Install erlang from distro
+  ansible.builtin.apt:
+    name: "{{ erlang_package | default('erlang') }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - erlang
 
-  - name: ERLANG | Add custom repository
-    apt_repository: repo="deb https://packages.erlang-solutions.com/ubuntu {{ ansible_distribution_release | lower }} contrib"  state=present
-    become: yes
-    tags:
-      - erlang
-
-  - name: ERLANG | Install main package
-    apt: pkg="{{erlang_package | default('erlang')}}" update_cache=yes state=present
-    become: yes
-    tags:
-      - erlang
-
-  - name: ERLANG | install additional packages, if any
-    apt: pkg="{{ item }}" state="present"
-    with_items: erlang_additional_packages | default([])
-    become: yes
-    tags:
-      - erlang
+- name: ERLANG | Install additional packages, if any
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ erlang_additional_packages | default([]) }}"
+  become: true
+  tags:
+    - erlang

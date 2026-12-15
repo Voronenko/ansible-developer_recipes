@@ -1,4 +1,11 @@
+---
 - name: Sendmail | Install Sendmail (Debian)
-  apt: pkg=sendmail state=present update_cache=yes
+  ansible.builtin.apt:
+    name: sendmail
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
   when: ansible_os_family == "Debian"
   become: true
+  tags:
+    - sendmail

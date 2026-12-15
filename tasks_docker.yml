@@ -1,154 +1,281 @@
-#
-  - name: Docker | Check if is present
-    command: test -x /usr/bin/docker
-    ignore_errors: yes
-    register: docker_present
-    changed_when: False
-    tags:
-        -docker
+---
+- name: DOCKER | Check if is present
+  ansible.builtin.command: test -x /usr/bin/docker
+  changed_when: false
+  ignore_errors: true
+  register: docker_present
+  tags:
+    - docker
 
-  - debug: var="ansible_distribution"
-  - debug: var="ansible_os_family"
+- name: DOCKER | Check if docker-ce is installed
+  ansible.builtin.command: dpkg-query -W -f='${Status}' docker-ce
+  changed_when: false
+  failed_when: false
+  register: docker_ce_installed
+  tags:
+    - docker
 
-  - name: Debian docker install
-    block:
-      - name: Remove specified packages
-        apt:
-          state: absent
-          name: "{{ item }}"
-        become: true
-        loop:
-          - docker.io
-          - docker-doc
-          - docker-compose
-          - docker-compose-v2
-          - podman-docker
-          - containerd
-          - runc
+- name: DOCKER | Show distribution
+  ansible.builtin.debug:
+    var: ansible_distribution
+  tags:
+    - docker
 
-      - name: Install docker-credential-pass helper
-        get_url:
-          url: https://github.com/docker/docker-credential-helpers/releases/download/v0.8.2/docker-credential-pass-v0.8.2.linux-amd64
-          dest: /usr/local/bin/docker-credentials-pass
-          mode: '0755'
-        become: true
+- name: DOCKER | Show OS family
+  ansible.builtin.debug:
+    var: ansible_os_family
+  tags:
+    - docker
 
-      # alternatively: https://amazon-ecr-credential-helper-releases.s3.us-east-2.amazonaws.com/0.9.0/linux-amd64/docker-credential-ecr-login
-      - name: Install ECR credentials helper
-        apt:
-          state: present
-          name: "{{ item }}"
-        become: true
-        loop:
-          - amazon-ecr-credential-helper
+- name: Debian docker install
+  when: ansible_os_family == 'Debian'
+  block:
+    - name: DOCKER | Remove azlux residue (ctop now installed from GitHub, not apt)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      become: true
+      loop:
+        - /etc/apt/sources.list.d/azlux.list
+        - /etc/apt/sources.list.d/docker-ctop.list
+        - /etc/apt/sources.list.d/packages_azlux_fr_debian.list
+        - /etc/apt/keyrings/azlux.asc
+        - /etc/apt/keyrings/azlux.gpg
 
-      - name: Install ca-certificates and curl
-        apt:
-          name:
-            - ca-certificates
-            - curl
-          state: present
-          update_cache: yes
-        become: true
+    - name: DOCKER | Install gpg (required for repository keys)
+      ansible.builtin.apt:
+        name:
+          - gpg
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+      become: true
 
-      - name: Create directory /etc/apt/keyrings with permissions 0755
-        file:
-          path: /etc/apt/keyrings
-          state: directory
-          mode: '0755'
-        become: true
+    - name: DOCKER | Remove legacy packages
+      ansible.builtin.apt:
+        state: absent
+        name: "{{ item }}"
+      loop:
+        - docker.io
+        - docker-doc
+        - docker-compose
+        - docker-compose-v2
+        - podman-docker
+        - containerd
+        - runc
+        - docker-buildx
+      become: true
+      # One-shot: only before the docker.com stack exists. Ungated, this
+      # fights the installed stack on every re-run (distro containerd /
+      # runc return as dependencies) and breaks idempotence.
+      when: docker_ce_installed.rc != 0
 
-      - name: Download Docker GPG key to /etc/apt/keyrings/docker.asc
-        get_url:
-          url: https://download.docker.com/linux/ubuntu/gpg
-          dest: /etc/apt/keyrings/docker.asc
-          mode: '0644'
-        become: true
+    - name: DOCKER | Install credential-pass helper
+      ansible.builtin.get_url:
+        url: "{{ docker_credential_base }}/v{{ docker_credential_pass_version }}/docker-credential-pass-v{{ docker_credential_pass_version }}.linux-amd64"
+        dest: /usr/local/bin/docker-credentials-pass
+        mode: '0755'
+        owner: root
+        group: root
+      become: true
 
-      - name: Ensure file permissions are set to a+r (world-readable) on /etc/apt/keyrings/docker.asc
-        file:
-          path: /etc/apt/keyrings/docker.asc
-          mode: '0644'
-        become: true
+    - name: DOCKER | Install ECR helper
+      ansible.builtin.apt:
+        state: present
+        name: "{{ item }}"
+        update_cache: true
+        cache_valid_time: 86400
+      loop:
+        - amazon-ecr-credential-helper
+      become: true
 
-      - name: Get architecture
-        command: dpkg --print-architecture
-        register: architecture_result
+    - name: DOCKER | Install CA certs and curl
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+      become: true
 
-      - name: Get OS codename
-        shell: bash -c '. /etc/os-release && echo "$VERSION_CODENAME"'
-        register: codename_result
-        become: true
+    - name: DOCKER | Create GPG key directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+        owner: root
+        group: root
+      become: true
 
-      - debug: msg="Arch detected {{ architecture_result.stdout }}"
-      - debug: msg="Code name detected {{ codename_result.stdout }}"
+    - name: DOCKER | Add Docker GPG key
+      ansible.builtin.get_url:
+        url: "{{ docker_apt_url }}/{{ ansible_distribution | lower }}/gpg"
+        dest: "{{ docker_apt_keyring }}"
+        mode: '0644'
+        owner: root
+        group: root
+      become: true
 
-      - name: Add Docker repository to sources list
-        copy:
-          content: |
-            deb [arch={{ architecture_result.stdout }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ codename_result.stdout }} stable
-          dest: /etc/apt/sources.list.d/docker.list
-          mode: '0644'
-        become: true
+    - name: DOCKER | Verify GPG key permissions
+      ansible.builtin.file:
+        path: "{{ docker_apt_keyring }}"
+        mode: '0644'
+        owner: root
+        group: root
+      become: true
 
-      - name: Update apt package index
-        apt:
-          update_cache: yes
-        become: true
+    - name: DOCKER | Detect system architecture
+      ansible.builtin.command: dpkg --print-architecture
+      register: docker_arch
+      changed_when: false
 
-      - name: Install Docker packages
-        apt:
-          name:
-            - docker-ce
-            - docker-ce-cli
-            - containerd.io
-            - docker-buildx-plugin
-            - docker-compose-plugin
-          state: present
-          update_cache: yes
-        become: yes
+    - name: DOCKER | Detect OS codename
+      ansible.builtin.shell: . /etc/os-release && echo "$VERSION_CODENAME"
+      args:
+        executable: /bin/bash
+      register: docker_codename
+      become: true
+      changed_when: false
 
-      - name: Run hello-world container
-        command: docker run hello-world
-        register: result
-        failed_when: "'Hello from Docker!' not in result.stdout"
-        changed_when: false
-        become: true
+    - name: DOCKER | Show architecture
+      ansible.builtin.debug:
+        msg: "Arch detected {{ docker_arch.stdout }}"
 
-      - name: Assert hello-world container ran successfully
-        assert:
-          that:
-            - "'Hello from Docker!' in result.stdout"
-          msg: "Docker hello-world container did not run successfully"
-        become: true
+    - name: DOCKER | Show codename
+      ansible.builtin.debug:
+        msg: "Code name detected {{ docker_codename.stdout }}"
 
-      - debug: msg="Adding {{ ansible_user_id  }} to docker group"
+    - name: DOCKER | Configure repository
+      ansible.builtin.copy:
+        content: "deb [arch={{ docker_arch.stdout }} signed-by={{ docker_apt_keyring }}] {{ docker_apt_url }}/{{ ansible_distribution | lower }} {{ docker_codename.stdout }} stable\n"
+        dest: "{{ docker_apt_list }}"
+        mode: '0644'
+        owner: root
+        group: root
+      become: true
+      register: docker_repo_configured
 
-      - name: Add the current user to the Docker group
-        user:
-          name: "{{ ansible_user_id }}"
-          groups: docker
-          append: yes
-        become: yes
+    - name: DOCKER | Update package cache
+      ansible.builtin.apt:
+        update_cache: true
+        # A new source needs a forced refresh; steady state reuses a
+        # fresh cache so this stays clean on re-runs (idempotence).
+        cache_valid_time: "{{ 0 if docker_repo_configured is changed else 86400 }}"
+      become: true
 
-      # ctop
-      - name: Add GPG key for docker-ctop repository
-        ansible.builtin.apt_key:
-          url: https://azlux.fr/repo.gpg
-          state: present
-        become: true
+    - name: DOCKER | Install core packages
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        # Cache is refreshed by the task above; no per-task update here.
+        # trixie box images ship docker-buildx whose /usr/libexec file
+        # collides with docker-buildx-plugin even after the package was
+        # removed (dpkg overwrite abort). Overwrite is safe: same plugin
+        # path, docker.com build wins as intended.
+        dpkg_options: "force-overwrite"
+      become: true
+      register: docker_core_install
 
-      - name: Add docker-ctop APT repository
-        ansible.builtin.apt_repository:
-          repo: "deb http://packages.azlux.fr/debian stable main"
-          state: present
-        become: true
+    - name: DOCKER | Reload systemd after install or upgrade  # noqa: no-handler
+      ansible.builtin.systemd:
+        daemon_reload: true
+      become: true
+      # Deliberately not a handler: the reload must land before the
+      # hello-world run below in the same play, and restarts stay gated
+      # on docker_test (containers have no systemd).
+      when: docker_core_install is changed
 
-      - name: Update APT package index
-        ansible.builtin.apt:
-          name: docker-ctop
-          update_cache: yes
-        become: true
+    - name: DOCKER | Stop Docker units after install (clean slate)
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+      become: true
+      loop:
+        - docker.service
+        - docker.socket
+      failed_when: false
+      # Fresh installs auto-start dockerd via the apt postinst while the
+      # new socket unit is still settling; a bare `restarted` on the
+      # service races fd:// handover and wedges the unit in
+      # start-limit-hit. Stopping both units first (failures OK — the
+      # socket stop races the same window) then starting them in order
+      # is race-free. Steady state: skipped via `changed`, no-op.
+      when: docker_test is not defined and docker_core_install is changed
 
-    when: ansible_os_family == 'Debian'
+    - name: DOCKER | Ensure Docker services started (socket first)
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      become: true
+      loop:
+        - docker.socket
+        - docker.service
+      register: internal_start_docker_service_1
+      retries: 3
+      delay: 5
+      until: internal_start_docker_service_1 is successful
+      when: docker_test is not defined
 
+    - name: DOCKER | Verify installation
+      ansible.builtin.command: docker run hello-world
+      register: result
+      failed_when: "'Hello from Docker!' not in result.stdout"
+      changed_when: false
+      become: true
+      when: docker_test is not defined
+
+    - name: DOCKER | Assert hello-world success
+      ansible.builtin.assert:
+        that:
+          - "'Hello from Docker!' in result.stdout"
+        msg: "Docker hello-world container did not run successfully"
+      become: true
+      when: docker_test is not defined
+
+    - name: DOCKER | Show user group addition
+      ansible.builtin.debug:
+        msg: "Adding {{ ansible_user_id }} to docker group"
+
+    - name: DOCKER | Add user to docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user_id }}"
+        groups: docker
+        append: true
+      become: true
+
+    # ctop comes from GitHub, not the azlux apt repo: packages.azlux.fr
+    # is slow and wedges apt on fresh VMs (long silent fetches, plus the
+    # binary-key / signed-by saga). Static binary, no repo needed.
+    - name: DOCKER | Install ctop binary (bcicen/ctop GitHub release)
+      ansible.builtin.get_url:
+        url: "https://github.com/bcicen/ctop/releases/download/v{{ ctop_version }}/ctop-{{ ctop_version }}-linux-{{ docker_arch.stdout }}"
+        dest: /usr/local/bin/ctop
+        mode: '0755'
+        owner: root
+        group: root
+      become: true
+
+    - name: DOCKER | Download and install binary docker-compose
+      ansible.builtin.get_url:
+        url: "https://github.com/docker/compose/releases/download/v{{ docker_compose_version }}/docker-compose-{{ ansible_system }}-{{ ansible_architecture }}"
+        dest: "/usr/local/bin/docker-compose"
+        mode: '0755'
+        owner: root
+        group: root
+      become: true
+
+    - name: DOCKER | Download and install dry
+      ansible.builtin.get_url:
+        url: "https://github.com/moncho/dry/releases/download/v{{ dry_version }}/dry-linux-amd64"
+        dest: "/usr/local/bin/dry"
+        mode: '0755'
+        owner: root
+        group: root
+      become: true

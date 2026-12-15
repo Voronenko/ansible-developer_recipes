@@ -1,32 +1,29 @@
 ---
+- name: SupervisorD | Check if is present
+  ansible.builtin.stat:
+    path: /usr/bin/supervisord
+  register: supervisord_present
+  changed_when: false
+  tags:
+    - supervisord
 
-  - name: SupervisorD | Check if is present
-    command: test -x /usr/local/bin/supervisord
-    ignore_errors: yes
-    register: supervisord_present
-    tags:
-        - supervisord
+- name: SupervisorD | Install package
+  ansible.builtin.apt:
+    name: supervisor
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  when: not supervisord_present.stat.exists
+  tags:
+    - supervisord
 
-  - name: SupervisorD | install package
-    apt: pkg=supervisor state=present
-    tags:
-        - supervisord
-
-  - name: SupervisorD | update defaults
-    shell: update-rc.d supervisor defaults
-    become: yes
-    tags:
-        - supervisord
-
-  - name: SupervisorD | ensure service enabled
-    service: name=supervisor enabled=yes
-    become: yes
-    tags:
-        - supervisord
-
-  - name: SupervisorD | ensure service started
-    service: name=supervisor state=restarted
-    when: docker_test is not defined
-    become: yes
-    tags:
-        - supervisord
+- name: SupervisorD | Ensure service enabled and started
+  ansible.builtin.service:
+    name: supervisor
+    enabled: true
+    state: started
+  become: true
+  when: docker_test is not defined
+  tags:
+    - supervisord

@@ -3,16 +3,22 @@
   hosts: all
 
   pre_tasks:
-    - debug: msg="Pre tasks section for {{ ansible_host }}"
+    - name: Wait for cloud-init to settle on freshly created boxes
+      ansible.builtin.shell: timeout 300 cloud-init status --wait || true
+      changed_when: false
+      failed_when: false
 
-    - name: set default facts
-      set_fact:
+    - name: Pre tasks debug
+      ansible.builtin.debug:
+        msg: "Pre tasks section for {{ ansible_host }}"
+
+    - name: Set default facts
+      ansible.builtin.set_fact:
         remote_ip_address: "{{ ansible_host }}"
 
     - name: Include default vars
-      include_vars: "playbook_vars.yml"
+      ansible.builtin.include_vars:
+        file: playbook_vars.yml
 
-
-- name: Apply box play
-  import_playbook: ../../molecule.yml
-
+- name: Apply base recipe subset
+  ansible.builtin.import_playbook: ../../tests/test-base.yml

@@ -1,37 +1,70 @@
-- name: Download AWS CLI v2
+---
+- name: AWSCLI | Check if installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: awscli_bin
+  changed_when: false
+  tags:
+    - awscli
+
+- name: AWSCLI | Download AWS CLI v2
   ansible.builtin.get_url:
     url: "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
     dest: "/tmp/awscliv2.zip"
+    mode: '0644'
+  when: not awscli_bin.stat.exists
+  tags:
+    - awscli
 
-- name: Unzip AWS CLI v2
+- name: AWSCLI | Unzip AWS CLI v2
   ansible.builtin.unarchive:
     src: "/tmp/awscliv2.zip"
     dest: "/tmp"
-    remote_src: yes
+    remote_src: true
+  when: not awscli_bin.stat.exists
+  tags:
+    - awscli
 
-- name: Install AWS CLI v2
+- name: AWSCLI | Install AWS CLI v2
   ansible.builtin.command:
     cmd: "./aws/install --bin-dir /usr/local/bin --install-dir /usr/local/aws-cli --update"
     chdir: "/tmp"
+    creates: /usr/local/bin/aws
   become: true
+  when: not awscli_bin.stat.exists
+  tags:
+    - awscli
 
-- name: Clean up AWS CLI installer files
+- name: AWSCLI | Clean up AWS CLI installer files
   ansible.builtin.file:
-    path: "/tmp/awscliv2.zip"
+    path: "{{ item }}"
     state: absent
+  loop:
+    - "/tmp/awscliv2.zip"
+    - "/tmp/aws"
+  when: not awscli_bin.stat.exists
+  tags:
+    - awscli
 
-- name: Clean up AWS CLI extracted files
-  ansible.builtin.file:
-    path: "/tmp/aws"
-    state: absent
-
-
-- name: Clean up AWS CLI extracted files
+- name: AWSCLI | Download Session Manager Plugin
   ansible.builtin.get_url:
     url: "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb"
     dest: "/tmp/session-manager-plugin.deb"
+    mode: '0644'
+  tags:
+    - awscli
 
-- name: Install Session Manager Plugin
-  ansible.builtin.dpkg:
-    name: "/tmp/session-manager-plugin.deb"
+- name: AWSCLI | Install Session Manager Plugin
+  ansible.builtin.apt:
+    deb: "/tmp/session-manager-plugin.deb"
     state: present
+  become: true
+  tags:
+    - awscli
+
+- name: AWSCLI | Clean up Session Manager Plugin deb
+  ansible.builtin.file:
+    path: "/tmp/session-manager-plugin.deb"
+    state: absent
+  tags:
+    - awscli

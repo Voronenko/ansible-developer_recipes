@@ -1,9 +1,9 @@
-
-# postgresql-client-17	client libraries and client binaries
-# postgresql-17	core database server
-# postgresql-doc-17	documentation
-# libpq-dev	libraries and headers for C language frontend development
-# postgresql-server-dev-17	libraries and headers for C language backend development
+---
+# postgresql-client-18 client libraries and client binaries
+# postgresql-18 core database server
+# postgresql-doc-18 documentation
+# libpq-dev libraries and headers for C language frontend development
+# postgresql-server-dev-18 libraries and headers for C language backend development
 
 - name: PostgreSQL Client | Ensure necessary packages are installed
   ansible.builtin.apt:
@@ -11,38 +11,50 @@
       - curl
       - ca-certificates
     state: present
-    update_cache: yes
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - postgres
 
 - name: PostgreSQL Client | Create directory for PostgreSQL GPG key
   ansible.builtin.file:
     path: /usr/share/postgresql-common/pgdg
     state: directory
     mode: '0755'
+    owner: root
+    group: root
   become: true
+  tags:
+    - postgres
 
 - name: PostgreSQL Client | Download PostgreSQL GPG key
   ansible.builtin.get_url:
     url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
     dest: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
     mode: '0644'
+    owner: root
+    group: root
   become: true
+  tags:
+    - postgres
 
 - name: PostgreSQL Client | Create PostgreSQL APT source list
   ansible.builtin.apt_repository:
     repo: "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt {{ ansible_distribution_release }}-pgdg main"
     filename: "pgdg"
+    update_cache: true
   become: true
-
-- name: PostgreSQL Client | Update package lists
-  ansible.builtin.apt:
-    update_cache: yes
-  become: true
+  tags:
+    - postgres
 
 - name: PostgreSQL Client | Install
   ansible.builtin.apt:
     name:
-      - postgresql-client-17
+      - postgresql-client-18
     state: present
-    update_cache: yes
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - postgres

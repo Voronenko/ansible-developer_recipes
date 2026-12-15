@@ -1,28 +1,38 @@
 ---
-  - name: Ruby | Find out if ruby_version is already installed
-    stat:
-      path: "{{rubies_location}}/ruby-{{ruby_version}}"
-    register: ruby_version_present
-    tags:
-      - ruby
+- name: Ruby | Check existing install for version {{ ruby_version }}
+  ansible.builtin.stat:
+    path: "{{ rubies_location }}/ruby-{{ ruby_version }}/bin/ruby"
+  register: ruby_version_present
+  tags:
+    - ruby
 
-  - name: Ruby | Install ruby_version if necessary
-    command: '/usr/local/bin/ruby-install ruby {{ruby_version}}'
-    when: not ruby_version_present.stat.exists
-    become: true
-    tags:
-      - ruby
+- name: Ruby | Compile ruby version {{ ruby_version }}
+  ansible.builtin.command: >-
+    /usr/local/bin/ruby-install
+    ruby {{ ruby_version }}
+    --install-dir {{ rubies_location }}/ruby-{{ ruby_version }}
+  when: not ruby_version_present.stat.exists
+  changed_when: true
+  become: true
+  tags:
+    - ruby
 
-  - debug: var="option_ruby_install_setsystem"
+- name: Ruby | Current system ruby (optional)
+  ansible.builtin.command: /usr/local/bin/ruby -v
+  register: system_ruby_version
+  failed_when: false
+  changed_when: false
+  when: option_ruby_install_setsystem | bool
+  tags:
+    - ruby
 
-  - name: Ruby | Update SYSTEM ruby_version if necessary
-    command: '/usr/local/bin/ruby-install --system ruby {{ruby_version}}'
-    when: option_ruby_install_setsystem
-    become: true
-    tags:
-      - ruby
-
-#  - name: Ruby | change default ruby
-#    command: 'chruby {{ruby_version}}'
-#    when: not ruby_version_present.stat.exists
-#    tags: ruby
+- name: Ruby | Set system ruby to version {{ ruby_version }}
+  ansible.builtin.command: >-
+    /usr/local/bin/ruby-install --system ruby {{ ruby_version }}
+  when:
+    - option_ruby_install_setsystem | bool
+    - ruby_version not in (system_ruby_version.stdout | default(''))
+  changed_when: true
+  become: true
+  tags:
+    - ruby

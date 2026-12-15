@@ -1,27 +1,51 @@
+---
 - name: VSCode | Install package dependencies
-  apt:
+  ansible.builtin.apt:
     name:
       - software-properties-common
       - apt-transport-https
       - wget
+      - gpg
     state: present
-    update_cache: yes
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - vscode
 
-- name: VSCode | Add Microsoft GPG key
-  apt_key:
+- name: VSCode | Download Microsoft GPG key
+  ansible.builtin.get_url:
     url: https://packages.microsoft.com/keys/microsoft.asc
-    state: present
+    dest: /tmp/microsoft.asc
+    mode: '0644'
   become: true
+  tags:
+    - vscode
+
+- name: VSCode | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg /tmp/microsoft.asc
+    creates: /etc/apt/keyrings/microsoft.gpg
+  become: true
+  tags:
+    - vscode
 
 - name: VSCode | Add VSCode repository
-  apt_repository:
-    repo: deb [arch=amd64] https://packages.microsoft.com/repos/vscode stable main
+  ansible.builtin.apt_repository:
+    repo: deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/vscode stable main
     state: present
+    filename: vscode
+    update_cache: true
   become: true
+  tags:
+    - vscode
 
 - name: VSCode | Install VSCode
-  apt:
+  ansible.builtin.apt:
     name: code
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - vscode

@@ -1,28 +1,37 @@
-- name: Add Google Cloud apt repository key to keyring
-  ansible.builtin.apt_key:
+---
+- name: GCloud | Add Google Cloud apt repository key to keyring
+  ansible.builtin.get_url:
     url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
-    state: present
-    keyring: /usr/share/keyrings/cloud.google.gpg
+    dest: /tmp/google-cloud-apt-key.gpg
+    mode: '0644'
   become: true
+  tags:
+    - gcloud
 
-- name: Add Google Cloud apt repository key (2/2)
-  ansible.builtin.shell: |
-    curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | \
-    gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
-  become: yes
-
-- name: Add Google Cloud apt repository
-  ansible.builtin.lineinfile:
-    path: /etc/apt/sources.list.d/google-cloud-sdk.list
-    line: 'deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main'
-    create: yes
-    state: present
+- name: GCloud | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg /tmp/google-cloud-apt-key.gpg
+    creates: /usr/share/keyrings/cloud.google.gpg
   become: true
+  tags:
+    - gcloud
 
-- name: Install Google Cloud Cli
+- name: GCloud | Add Google Cloud apt repository
+  ansible.builtin.apt_repository:
+    repo: 'deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main'
+    filename: google-cloud-sdk
+    update_cache: true
+  become: true
+  tags:
+    - gcloud
+
+- name: GCloud | Install Google Cloud CLI
   ansible.builtin.apt:
     name: google-cloud-cli
     state: present
-    install_recommends: no
-    update_cache: yes
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - gcloud

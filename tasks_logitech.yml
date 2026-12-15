@@ -1,12 +1,12 @@
-- name: Add solaar PPA repository
-  apt_repository:
-    repo: 'ppa:solaar-unifying/stable'
-    state: present
-  become: true
-
-- name: Install solaar
-  apt:
+---
+# Solaar is in Ubuntu universe; the upstream PPA is no longer required and
+# its keyserver fetch is unreliable behind restricted networks.
+- name: Logitech | Install solaar from distro repos
+  ansible.builtin.apt:
     name: solaar
-    update_cache: yes
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - logitech

@@ -1,11 +1,37 @@
-- name: Download AppImageLauncher .deb file
-  get_url:
-    url: https://github.com/TheAssassin/AppImageLauncher/releases/download/v2.2.0/appimagelauncher_2.2.0-travis995.0f91801.bionic_amd64.deb
-    dest: /tmp/appimagelauncher_2.2.0-travis995.0f91801.bionic_amd64.deb
+---
+- name: AppImage | Check if installed
+  ansible.builtin.command: dpkg-query -W appimagelauncher
+  register: appimage_check_deb
   become: true
+  failed_when: appimage_check_deb.rc > 1
+  changed_when: false
+  tags:
+    - appimage
 
-- name: Install AppImageLauncher .deb package
-  apt:
-    deb: /tmp/appimagelauncher_2.2.0-travis995.0f91801.bionic_amd64.deb
+- name: AppImage | Download AppImageLauncher .deb file
+  ansible.builtin.get_url:
+    url: "{{ appimagelauncher_url }}"
+    dest: /tmp/appimagelauncher.deb
+    mode: '0644'
   become: true
-  when: ansible_os_family == "Debian"
+  when: appimage_check_deb.rc == 1
+  tags:
+    - appimage
+
+- name: AppImage | Install AppImageLauncher .deb package
+  ansible.builtin.apt:
+    deb: /tmp/appimagelauncher.deb
+  become: true
+  when:
+    - ansible_os_family == "Debian"
+    - appimage_check_deb.rc == 1
+  tags:
+    - appimage
+
+- name: AppImage | Clean up package
+  ansible.builtin.file:
+    path: /tmp/appimagelauncher.deb
+    state: absent
+  when: appimage_check_deb.rc == 1
+  tags:
+    - appimage

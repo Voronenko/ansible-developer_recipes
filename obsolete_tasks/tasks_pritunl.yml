@@ -1,0 +1,54 @@
+---
+# Pritunl VPN client. Third-party key/repo wrapped best-effort: an upstream
+# keyserver, repo-suite or package outage must not abort the whole provision.
+# Key is fetched over the keyserver HTTPS lookup (hkp port 80 is blocked on
+# some networks), dearmored into a signed-by keyring.
+- name: Pritunl | Optional client install (best effort)
+  tags:
+    - pritunl
+  block:
+    - name: Pritunl | Check apt source present
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/pritunl.list
+      register: pritunl_apt_exists
+      changed_when: false
+
+    - name: Pritunl | Download signing key over HTTPS keyserver
+      ansible.builtin.get_url:
+        url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x7568D9BB55FF9E5287D586017AE645C0CF8E292A"
+        dest: /tmp/pritunl.asc
+        mode: '0644'
+      become: true
+      when: not pritunl_apt_exists.stat.exists
+
+    - name: Pritunl | Dearmor key into trusted keyring
+      ansible.builtin.command:
+        cmd: gpg --dearmor -o /etc/apt/keyrings/pritunl.gpg /tmp/pritunl.asc
+        creates: /etc/apt/keyrings/pritunl.gpg
+      become: true
+      when: not pritunl_apt_exists.stat.exists
+
+    - name: Pritunl | Add Pritunl repo
+      ansible.builtin.copy:
+        content: "deb [signed-by=/etc/apt/keyrings/pritunl.gpg] https://repo.pritunl.com/stable/apt {{ ansible_distribution_release }} main\n"
+        dest: /etc/apt/sources.list.d/pritunl.list
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+      when: not pritunl_apt_exists.stat.exists
+
+    - name: Pritunl | Install Pritunl client
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400
+        name: pritunl-client-electron
+        state: present
+      become: true
+  rescue:
+    - name: Pritunl | Report non-fatal install failure
+      ansible.builtin.debug:
+        msg: >-
+          Pritunl client was not installed from the third-party repo
+          (keyserver/repo suite/package unavailable for this release).
+          Continuing; install pritunl-client-electron manually if required.

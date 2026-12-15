@@ -1,12 +1,19 @@
+---
 - name: JENV | Ensure git is installed
-  apt:
+  ansible.builtin.apt:
     name: git
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
   when: ansible_os_family == "Debian"
+  tags:
+    - jenv
 
 - name: JENV | Clone jEnv repository
-  git:
+  ansible.builtin.git:
     repo: 'https://github.com/jenv/jenv.git'
-    dest: '~/.jenv'
-    update: no
+    dest: "{{ ansible_env.HOME }}/.jenv"
+    version: "{{ jenv_version }}"
+  tags:
+    - jenv

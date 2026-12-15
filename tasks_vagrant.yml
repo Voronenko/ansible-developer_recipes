@@ -1,35 +1,60 @@
-- name: Vagrant |Add HashiCorp GPG key
-  ansible.builtin.shell: |
-    wget -O- https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-  args:
+---
+- name: Vagrant | Download HashiCorp GPG key
+  ansible.builtin.get_url:
+    url: https://apt.releases.hashicorp.com/gpg
+    dest: /tmp/hashicorp-archive-keyring.gpg
+    mode: '0644'
+  become: true
+  tags:
+    - vagrant
+
+- name: Vagrant | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg /tmp/hashicorp-archive-keyring.gpg
     creates: /usr/share/keyrings/hashicorp-archive-keyring.gpg
   become: true
   tags:
     - vagrant
 
-
 - name: Vagrant | Add HashiCorp APT repository
   ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_lsb.codename }} main"
+    repo: "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
     filename: hashicorp
+    update_cache: true
   become: true
-
-- name: Vagrant | Update APT cache
-  ansible.builtin.apt:
-    update_cache: yes
-  become: true
+  tags:
+    - vagrant
 
 - name: Vagrant | Install Vagrant
   ansible.builtin.apt:
     name: vagrant
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
-
-- name: Vagrant | install plugins
-  ansible.builtin.shell: "vagrant plugin install {{item}}"
-  become: yes
-  when: vagrant_plugins is defined
-  with_items: "{{ vagrant_plugins | default(['vagrant-vbguest', 'hostupdater', 'vagrant-auto_network', 'vagrant-disksize', 'vagrant-hostmanager', 'vagrant-hostsupdater', 'vagrant-reload', 'vagrant-s3auth']) }}"
   tags:
-    -vagrant
-    -setup
+    - vagrant
+
+- name: Vagrant | Check installed plugins
+  ansible.builtin.command: vagrant plugin list
+  register: vagrant_plugins_list
+  changed_when: false
+  failed_when: false
+  become: true
+  become_user: "{{ deploy_user }}"
+  when: vagrant_plugins is defined
+  tags:
+    - vagrant
+    - setup
+
+- name: Vagrant | Install plugins
+  ansible.builtin.command: "vagrant plugin install {{ item }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  when:
+    - vagrant_plugins is defined
+    - item not in (vagrant_plugins_list.stdout | default(''))
+  loop: "{{ vagrant_plugins | default([]) }}"
+  tags:
+    - vagrant
+    - setup

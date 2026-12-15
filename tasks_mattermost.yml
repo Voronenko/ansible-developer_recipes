@@ -1,22 +1,37 @@
-- name: Ensure Mattermost GPG key is updated
-  ansible.builtin.apt_key:
+---
+- name: Mattermost | Download GPG key
+  ansible.builtin.get_url:
     url: "https://deb.packages.mattermost.com/pubkey.gpg"
-    state: present
+    dest: /tmp/mattermost-pubkey.gpg
+    mode: '0644'
   become: true
+  tags:
+    - mattermost
 
-- name: Add Mattermost repository
+- name: Mattermost | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /etc/apt/keyrings/mattermost.gpg /tmp/mattermost-pubkey.gpg
+    creates: /etc/apt/keyrings/mattermost.gpg
+  become: true
+  tags:
+    - mattermost
+
+- name: Mattermost | Add Mattermost repository
   ansible.builtin.apt_repository:
-    repo: "deb https://deb.packages.mattermost.com {{ item }} main"
-    filename: "mattermost_{{ item }}"
-  loop:
-    - stable
+    repo: "deb [signed-by=/etc/apt/keyrings/mattermost.gpg] https://deb.packages.mattermost.com stable main"
+    filename: "mattermost"
+    update_cache: true
   become: true
+  tags:
+    - mattermost
 
-- name: Install Mattermost
+- name: Mattermost | Install Mattermost
   ansible.builtin.apt:
     name: mattermost-desktop
     state: present
-    install_recommends: no
-    update_cache: yes
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 86400
   become: true
-
+  tags:
+    - mattermost

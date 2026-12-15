@@ -1,39 +1,38 @@
-- name: DBeawer | Check if my_package is installed
-  command: dpkg-query -W dbeaver
-  register: dbeawer_check_deb
+---
+- name: DBeaver | Check if installed
+  ansible.builtin.command: dpkg-query -W dbeaver-ce
+  register: dbeaver_check_deb
   become: true
-  failed_when: dbeawer_check_deb.rc > 1
-  changed_when: dbeawer_check_deb.rc == 1
-  tags:
-    -worktools
-    -dbeawer
-
-- name: DBeawer | Download latest package
-  get_url:
-    url: "https://dbeaver.io/files/dbeaver-ce_latest_amd64.deb"
-    dest: "/tmp/dbeawer.deb"
-  when: dbeawer_version == 'latest' and dbeawer_check_deb.rc != 0
+  failed_when: dbeaver_check_deb.rc > 1
+  changed_when: false
   tags:
     - worktools
-    - dbeawer
+    - dbeaver
 
-- name: DBeawer | Download specific version package
-  get_url:
-    url: "https://dbeaver.io/files/{{ dbeawer_version }}/dbeaver-ce_{{ dbeawer_version }}_amd64.deb"
-    dest: "/tmp/dbeawer.deb"
-  when: dbeawer_version != 'latest' and dbeawer_check_deb.rc != 0
+- name: DBeaver | Download package
+  ansible.builtin.get_url:
+    url: "https://github.com/dbeaver/dbeaver/releases/download/{{ dbeaver_version }}/dbeaver-ce-{{ dbeaver_version }}-linux-x86_64.deb"
+    dest: "/tmp/dbeaver.deb"
+    mode: '0644'
+  when: dbeaver_check_deb.rc != 0
   tags:
     - worktools
-    - dbeawer
+    - dbeaver
 
-- name: DBeawer | install package
-  apt:
-    deb: "/tmp/dbeawer.deb"
+- name: DBeaver | Install package
+  ansible.builtin.apt:
+    deb: "/tmp/dbeaver.deb"
   become: true
-  when: dbeawer_check_deb.rc == 1
+  when: dbeaver_check_deb.rc == 1
   tags:
-    -worktools
-    -dbeawer
+    - worktools
+    - dbeaver
 
-
-
+- name: DBeaver | Clean up package
+  ansible.builtin.file:
+    path: /tmp/dbeaver.deb
+    state: absent
+  when: dbeaver_check_deb.rc == 1
+  tags:
+    - worktools
+    - dbeaver

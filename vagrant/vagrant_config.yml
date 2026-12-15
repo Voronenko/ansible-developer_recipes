@@ -1,0 +1,60 @@
+vagrant_box: ubuntu/noble64
+
+# Per-provider box overrides. cloud-image/ubuntu-26.04 publishes libvirt +
+# virtualbox builds for amd64 and arm64 from the same box name, so it is the
+# preferred dual-provider box once verified (see risks note in plan).
+# Fallback per provider until the 26.04 box name is confirmed bootable:
+#   libvirt:     cloud-image/ubuntu-24.04 (known-good libvirt image)
+#   virtualbox:  ubuntu/noble64
+vagrant_boxes:
+  virtualbox: ubuntu/noble64
+  libvirt: cloud-image/ubuntu-24.04
+
+vagrant_user: vagrant
+vagrant_synced_folder_default_type: nfs
+vagrant_gui: true
+
+# If you need to run multiple instances of VM, set a unique hostname,
+# machine name, and IP address for each instance.
+vagrant_hostname: ansible-devbox
+vagrant_machine_name: devbox
+vagrant_ip: 0.0.0.0
+
+# Allow VM to be accessed via a public network interface on your host.
+# Vagrant boxes are insecure by default, so be careful. You've been warned!
+# See: https://docs.vagrantup.com/v2/networking/public_network.html
+vagrant_public_ip: ""
+# Memory and CPU to use for this VM (GUI desktop recipes need headroom).
+vagrant_memory: 8192
+vagrant_cpus: 4
+
+# Ensure vagrant plugins are installed.
+vagrant_plugins:
+  - name: vagrant-vbguest
+  - name: vagrant-hostsupdater
+#  - name: vagrant-s3auth  # Vagrant 1.x era, unused for local boxes, breaks under Vagrant 2.x
+
+# Installed on demand only when the libvirt provider is active (the
+# Vagrantfile skips these for VirtualBox-only hosts, since vagrant-libvirt
+# needs native build deps).
+vagrant_plugins_libvirt:
+  - name: vagrant-libvirt
+
+# Libvirt/QEMU tunables (used only by the :libvirt provider block).
+vagrant_libvirt_disk_bus: virtio
+vagrant_libvirt_nic_model: virtio
+vagrant_libvirt_mgmt_net: vagrant-libvirt
+vagrant_libvirt_mgmt_net_addr: 192.168.121.0/24
+# Synced-folder type for libvirt guests (rsync works without host NFS
+# privileges; virtiofs needs virtiofsd + shared memory setup).
+vagrant_libvirt_synced_folder_type: rsync
+# Graphics for libvirt guests (GUI on: desktop recipes need a display).
+vagrant_libvirt_graphics_type: spice
+vagrant_libvirt_video_type: virtio
+
+vagrant_synced_folders:
+  # The first synced folder will be used for the default installation
+  - local_path: .
+    destination: /vagrant
+    type: nfs
+    create: true

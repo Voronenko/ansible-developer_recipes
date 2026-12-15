@@ -1,8 +1,10 @@
 ---
-  - name: DebSums | Install package
-    apt:
-      pkg: "debsums"
-    become: true
-    tags:
-      - debsums
-
+- name: DebSums | Install package
+  ansible.builtin.apt:
+    name: debsums
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - debsums

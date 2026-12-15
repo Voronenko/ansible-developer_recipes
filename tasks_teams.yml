@@ -1,6 +1,31 @@
-- name: Download Teams for Linux
-  get_url:
-    url: "https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v1.11.2/teams-for-linux-1.11.2.AppImage"
-    dest: "/home/{{ deploy_user }}/Applications/teams-for-linux-1.11.2.AppImage"
+---
+- name: Teams | Ensure Applications directory exists
+  ansible.builtin.file:
+    path: "/home/{{ deploy_user }}/Applications"
+    state: directory
+    mode: '0755'
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+  become: true
+  tags:
+    - teams_for_linux
+
+- name: Teams | Check if installed
+  ansible.builtin.stat:
+    path: "/home/{{ deploy_user }}/Applications/teams-for-linux-{{ teams_version }}.AppImage"
+  register: teams_appimage
+  changed_when: false
+  tags:
+    - teams_for_linux
+
+- name: Teams | Download Teams for Linux
+  ansible.builtin.get_url:
+    url: "https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v{{ teams_version }}/teams-for-linux-{{ teams_version }}.AppImage"
+    dest: "/home/{{ deploy_user }}/Applications/teams-for-linux-{{ teams_version }}.AppImage"
+    mode: '0755'
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+  become: true
+  when: not teams_appimage.stat.exists
   tags:
     - teams_for_linux

@@ -1,22 +1,49 @@
 ---
-  - name: RUBY | chruby
-    include_tasks: ruby/ch_ruby.yml
-    tags:
-        -ruby
-        -setup
+- name: RUBY | Select build packages for the package family
+  ansible.builtin.set_fact:
+    build_packages: >-
+      {{ build_packages_debian if ansible_os_family == 'Debian'
+         else build_packages_redhat }}
+  tags:
+    - ruby
+    - setup
 
+- name: RUBY | Build dependencies (Debian)
+  ansible.builtin.apt:
+    name: "{{ build_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  when: ansible_os_family == 'Debian'
+  become: true
+  tags:
+    - ruby
+    - setup
 
-  - name: RUBY | ruby_install
-    include_tasks: ruby/ruby_install.yml
-    tags:
-        -ruby
-        -setup
+- name: RUBY | Build dependencies (other families)
+  ansible.builtin.package:
+    name: "{{ build_packages }}"
+    state: present
+  when: ansible_os_family != 'Debian'
+  become: true
+  tags:
+    - ruby
+    - setup
 
+- name: RUBY | chruby
+  ansible.builtin.include_tasks: ruby/ch_ruby.yml
+  tags:
+    - ruby
+    - setup
 
-  - name: RUBY | ruby
-    include_tasks: ruby/ruby.yml
-    tags:
-        -ruby
-        -setup
+- name: RUBY | ruby_install
+  ansible.builtin.include_tasks: ruby/ruby_install.yml
+  tags:
+    - ruby
+    - setup
 
-
+- name: RUBY | ruby
+  ansible.builtin.include_tasks: ruby/ruby.yml
+  tags:
+    - ruby
+    - setup

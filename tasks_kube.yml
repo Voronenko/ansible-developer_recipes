@@ -1,38 +1,70 @@
-- name: Get the stable kubectl release version
+---
+- name: Kube | Get the stable kubectl release version
   ansible.builtin.uri:
     url: https://dl.k8s.io/release/stable.txt
-    return_content: yes
+    return_content: true
   register: kubectl_version
+  changed_when: false
+  tags:
+    - kube
 
-- debug: var=kubectl_version
-
-- name: Download kubectl binary
+- name: Kube | Download kubectl binary
   ansible.builtin.get_url:
-    url: "https://dl.k8s.io/release/{{ kubectl_version.content }}/bin/linux/amd64/kubectl"
+    url: "https://dl.k8s.io/release/{{ kubectl_version.content | trim }}/bin/linux/amd64/kubectl"
     dest: /usr/local/bin/kubectl
     mode: '0755'
-  become: yes
+    owner: root
+    group: root
+  become: true
+  tags:
+    - kube
 
+- name: Kube | Check kustomize presence
+  ansible.builtin.stat:
+    path: /usr/local/bin/kustomize
+  register: kustomize_bin
+  changed_when: false
+  tags:
+    - kube
 
-- name: Download kustomize
-  get_url:
-    url: https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.5.0/kustomize_v5.5.0_linux_amd64.tar.gz
-    dest: /tmp/kustomize_v5.5.0_linux_amd64.tar.gz
+- name: Kube | Download kustomize
+  ansible.builtin.get_url:
+    url: "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv{{ kustomize_version }}/kustomize_v{{ kustomize_version }}_linux_amd64.tar.gz"
+    dest: /tmp/kustomize.tar.gz
+    mode: '0644'
+  when: not kustomize_bin.stat.exists
+  tags:
+    - kube
 
-- name: Extract kustomize binary
-  command: tar -xzvf /tmp/kustomize_v5.5.0_linux_amd64.tar.gz -C /tmp
-  args:
-    creates: /tmp/kustomize
+- name: Kube | Extract kustomize binary
+  ansible.builtin.unarchive:
+    src: /tmp/kustomize.tar.gz
+    dest: /tmp
+    remote_src: true
+  when: not kustomize_bin.stat.exists
+  tags:
+    - kube
 
-- name: Move kustomize binary to /usr/local/bin
-  copy:
+- name: Kube | Move kustomize binary to /usr/local/bin
+  ansible.builtin.copy:
     src: /tmp/kustomize
     dest: /usr/local/bin/kustomize
     mode: '0755'
-    remote_src: yes
+    owner: root
+    group: root
+    remote_src: true
   become: true
+  when: not kustomize_bin.stat.exists
+  tags:
+    - kube
 
-- name: Clean up temporary files
-  file:
-    path: /tmp/kustomize
+- name: Kube | Clean up temporary files
+  ansible.builtin.file:
+    path: "{{ item }}"
     state: absent
+  loop:
+    - /tmp/kustomize
+    - /tmp/kustomize.tar.gz
+  when: not kustomize_bin.stat.exists
+  tags:
+    - kube

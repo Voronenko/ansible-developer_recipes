@@ -1,41 +1,21 @@
 ---
+- name: Lynis | Clone repo
+  ansible.builtin.git:
+    update: true
+    dest: "/usr/local/lynis"
+    repo: "https://github.com/CISOfy/lynis.git"
+    version: "{{ lynis_version | default('3.1.7') }}"
+  become: true
+  tags:
+    - lynis
 
-  - name: Lynis | Clone repo
-    git:
-      accept_hostkey: false
-      update: yes
-      dest: "/usr/local/lynis"
-      repo: "https://github.com/CISOfy/lynis.git"
-      version: "{{ lynis_version | default('3.1.2') }}"
-    become: true
-    tags:
-      - lynus
-
-  - name: Lynis | Reset rights
-    file:
-      path: "/usr/local/lynis"
-      owner: "{{ deploy_user }}"
-      group: "root"
-      recurse: true
-    become: true
-    tags:
-      - lynus
-
-  - name: Lynis | Reset rights
-    file:
-      path: "/usr/local/lynis"
-      owner: "{{ deploy_user }}"
-      group: "root"
-      recurse: true
-    become: true
-    tags:
-      - lynus
-
-  - name: Lynis | symlink tool
-    file:
-      src: /usr/local/lynis/lynis
-      dest: /usr/bin/lynis
-      state: link
-    become: true
-    tags:
-      - lynus
+- name: Lynis | Symlink tool
+  ansible.builtin.file:
+    src: /usr/local/lynis/lynis
+    dest: /usr/bin/lynis
+    state: link
+    owner: root
+    group: root
+  become: true
+  tags:
+    - lynis

@@ -1,79 +1,41 @@
-- name: Add Yubico PPA key
-  apt_key:
-    keyserver: keyserver.ubuntu.com
-    id: 32CBA1A9
+---
+# YubiKey/Nitrokey tooling. The modern CLI/GUI/OpenPGP packages are all in
+# Ubuntu universe, so the upstream Yubico PPA (keyserver/repo flakiness,
+# possible suite lag) is no longer required. The legacy
+# yubikey-personalization-gui is deprecated by Yubico and removed from newer
+# releases; yubikey-manager-qt is its supported replacement.
+- name: Smartkeys | Install YubiKey/Nitrokey tooling from distro
+  ansible.builtin.apt:
+    name:
+      - yubikey-manager
+      - yubikey-manager-qt
+      - pipx
+      - libpcsclite-dev
+      - kleopatra
     state: present
+    update_cache: true
+    cache_valid_time: 86400
   become: true
+  tags:
+    - smartkeys
 
-- name: Add Yubico PPA itself
-  apt_repository:
-    repo: ppa:yubico/stable
-    state: present
+- name: Smartkeys | Check pynitrokey installed
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.local/bin/pynitrokey"
+  register: pynitrokey_bin
+  changed_when: false
+  tags:
+    - smartkeys
+
+# Optional Nitrokey user-level tool; pipx/PyPI in a become context can be
+# finicky, so a failure here must not abort the rest of the provision.
+- name: Smartkeys | Install pynitrokey via pipx (optional)
+  ansible.builtin.command: pipx install pynitrokey
+  args:
+    creates: "{{ ansible_env.HOME }}/.local/bin/pynitrokey"
   become: true
-
-- name: Update apt cache
-  apt:
-    update_cache: yes
-  become: true
-
-- name: Install YubiKey Manager (CLI)
-  apt:
-    name: yubikey-manager
-    state: present
-  become: true
-
-- name: Install YubiKey Personalization Tool (GUI)
-  apt:
-    name: yubikey-personalization-gui
-    state: present
-  become: true
-
-#- name: Install libpam-yubico
-#  apt:
-#    name: libpam-yubico
-#    state: present
-#  become: true
-#
-#- name: Install libpam-u2f
-#  apt:
-#    name: libpam-u2f
-#    state: present
-#  become: true
-
-- name: Install YubiKey Manager (GUI)
-  apt:
-    name: yubikey-manager-qt
-    state: present
-  become: true
-
-#- name: Install Yubico Authenticator
-#  apt:
-#    name: yubioath-desktop
-#    state: present
-#  become: true
-
-# ##############################################################################
-
-- name: Install pipx
-  apt:
-    name: pipx
-    state: present
-  become: true
-
-- name: Install Dependencies
-  apt:
-    name: libpcsclite-dev
-    state: present
-  become: true
-
-- name: Run pipx ensurepath
-  ansible.builtin.shell: pipx ensurepath
-
-- name: Install pynitrokey
-  ansible.builtin.shell: pipx install pynitrokey
-
-- name: Install PGP kleopatra GUI
-  apt:
-    name: kleopatra
-    state: present
-  become: true
+  become_user: "{{ deploy_user }}"
+  when: not pynitrokey_bin.stat.exists
+  ignore_errors: true
+  tags:
+    - smartkeys

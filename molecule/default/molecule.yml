@@ -1,128 +1,69 @@
----
+# respect historical layout (flat tasks_*.yml, no roles)
+# ansible-compat levels: 0 = error, 1 = warn, 2 = skip name checking.
+# This repo is not a role, so skip the FQRN check entirely.
+role_name_check: 2
 dependency:
   name: galaxy
-#  requirements_file: tests/requirements.yml
-
-scenario:
-  name: default
-
-lint: |
-       set -e
-       yamllint .
-       ansible-lint
-       flake8
-
-molecule:
-  raw_ssh_args:
-    - -o StrictHostKeyChecking=false
-    - -o UserKnownHostsFile=/dev/null
-
 driver:
   name: vagrant
   provider:
-    name: virtualbox
-
-ansible:
-  lint:
-    name: ansible-lint
-  # group_vars:
-  #   some-hosts:
-  #     # This should allow docker-in-docker to work
-  #     docker_storage_driver: vfs
-
-  # host_vars:
-  #   someinstance:
-  #     docker_use_ipv4_nic_mtu: True
-  #     # Latest version 17.12.1.ce-1.el7.centos has a bug that prevents
-  #     # testing on travis: https://github.com/docker/for-linux/issues/219
-  #     docker_version: 17.09.1.ce-1.el7.centos
-  #   someinstance-inactive:
-  #     docker_systemd_setup: False
-
-  # config_file: /path/to/your/ansible.cfg
-  # playbook: /path/to/some/other_playbook.yml
-  # host_key_checking: False
-  # raw_ssh_args:
-  #   - -o UserKnownHostsFile=/dev/null
-  #   - -o IdentitiesOnly=yes
-  #   - -o ControlMaster=auto
-  #   - -o ControlPersist=60s
-  # raw_env_vars:
-  #   ANSIBLE_ACTION_PLUGINS: ../plugins
-  # ansiblecfg_defaults:
-  #   retry_files_enabled: False
-  # ansiblecfg_ssh_connection:
-  #   pipelining: True
-
+    # libvirt (KVM/QEMU) is the default provider. Any other vagrant-supported
+    # provider (virtualbox, parallels, vmware_desktop, ...) can be used here.
+    name: libvirt
+  # Run vagrant up with --provision.
+  # Defaults to --no-provision)
+  provision: false
+  # vagrant-cachier configuration
+  # Defaults to 'machine'
+  # Any value different from 'machine' or 'box' will disable it
+  cachier: machine
+  # If set to false, set VAGRANT_NO_PARALLEL to '1'
+  # Defaults to true - but that can cause issues with multiple machines
+  parallel: false
+  default_box: 'cloud-image/ubuntu-26.04'
 platforms:
-  - name: bionic
-    instance_raw_config_args:
-      - "vbguest.auto_update = false"   # yamllint disable-line
-      - "disksize.size = '50GB'"
-    provider_raw_config_args:
-      - "customize [ 'modifyvm', :id, '--uartmode1', 'disconnected' ]"
-    box: bento/ubuntu-18.04
-    memory: 4096
-    cpus: 2
-    groups:
-      - molecule
+  # Unique name: the default libvirt network is shared with other
+  # projects' VMs (e.g. sa-A-sample's default_ubuntu2404) — avoid
+  # domain-name collisions across scenarios.
+  - name: devrecipes2604
+    box: cloud-image/ubuntu-26.04
+    memory: 8192
+    cpus: 4
+    provider_options:
+      # Root disk size in GB. vagrant-libvirt `machine_virtual_size` grows
+      # the box volume at create time (the cloud-image default ~10G fills
+      # with docker images, source builds and GUI debs). Can only increase.
+      machine_virtual_size: 60
+      # Display for libvirt guests: spice graphics + virtio video
+      # (libvirt has no `gui` flag — graphics_type enables the display).
+      # Visual recipes (vscode, chrome, zoom, ...) need this.
+      disk_bus: virtio
+      nic_model_type: virtio
+      management_network_name: vagrant-libvirt
+      management_network_address: 192.168.121.0/24
+      graphics_type: spice
+      video_type: virtio
+    interfaces:
+      - network_name: private_network
+        type: dhcp
+        auto_config: true
 
-    # optional - box is accesible from your real network
-#    interfaces:
-#      - network_name: private_network
-#        type: dhcp
-#        auto_config: true
-
-
-    # interfaces:
-    #   - auto_config: true
-    #     network_name: private_network
-    #     type: dhcp
-    #   - virtualbox__intnet: test_network
-    #     network_name: private_network
-    #     ip: 192.168.0.1
-    # provision: false
-
-  # - name: trusty
-  #   box: ubuntu/trusty64
-  #   # interfaces:
-  #   #   - network_name: public_network
-  #   #     type: dhcp
-  #   #     auto_config: true
-  # - name: xenial
-  #   box: ubuntu/xenial64
-  # - name: bionic
-  #   box: ubuntu/bionic64
-    # interfaces:
-    #   - network_name: public_network
-    #     type: dhcp
-    #     auto_config: true
-    # provider_raw_config_args:
-    # - "customize [ 'modifyvm', :id, '--uartmode1', 'disconnected' ]"
-  # - name: centos6
-  #   box: centos/6
-  #- name: centos7
-  #  box: centos/7
-  #- name: centos8
-  #  box: centos/8
-  # - name: fedora28
-  #   box: generic/fedora28
-  # - name: alpine
-  #   box: generic/alpine28
 
 provisioner:
   name: ansible
+  log: true
+  scenario:
+    name: default
   config_options:
     defaults:
+      allow_world_readable_tmpfiles: true
       callback_whitelist: profile_roles,profile_tasks,timer
-  # playbooks:
-  #   create: ../../../../../resources/playbooks/vagrant/create.yml
-  #   destroy: ../../../../../resources/playbooks/vagrant/destroy.yml
-  # env:
-  #   ANSIBLE_ROLES_PATH: ../../../../../resources/roles/
+      ansible_python_interpreter: /usr/bin/python3
+  playbooks:
+    prepare: prepare.yml
+    converge: converge.yml
+    verify: verify.yml
   lint:
     name: ansible-lint
 verifier:
-  name: testinfra
-  env:
-    PYTHONWARNINGS: "ignore:.*U.*mode is deprecated:DeprecationWarning"
+  name: ansible

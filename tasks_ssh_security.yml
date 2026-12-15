@@ -1,20 +1,38 @@
+---
 
-  - name: SSH | Install fail2ban
-    apt: pkg=fail2ban state=present update-cache=yes
-    become: yes
-    tags:
-      - ssh 
+- name: SSH | Install fail2ban
+  ansible.builtin.apt:
+    name: fail2ban
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - ssh
 
-  - name: SSH | local fail2ban jail config
-    template: src={{root_dir}}/files/security/jail.local.j2 dest=/etc/fail2ban/jail.local
-    become: yes 
-    tags:
-      - ssh 
+- name: SSH | Local fail2ban jail config
+  ansible.builtin.template:
+    src: "{{ root_dir }}/files/security/jail.local.j2"
+    dest: /etc/fail2ban/jail.local
+    mode: '0644'
+    owner: root
+    group: root
+  become: true
+  tags:
+    - ssh
+  notify: Reload fail2ban
 
-  - name: SSH |  reload fail2ban
-    service: name=fail2ban state=reloaded      
-    become: yes
-    tags:
-      - ssh 
-
-
+- name: SSH | Harden sshd config lines
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    mode: '0600'
+    owner: root
+    group: root
+  become: true
+  loop: "{{ sshd_config_lines }}"
+  when: sshd_config_lines is defined
+  tags:
+    - ssh
+  notify: Reload sshd

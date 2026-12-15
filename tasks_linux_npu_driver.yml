@@ -1,92 +1,92 @@
-- name: Remove old packages
-  ansible.builtin.apt:
-    name:
-      - intel-driver-compiler-npu
-      - intel-fw-npu
-      - intel-level-zero-npu
-    state: absent
-    purge: yes
-    become: true
-
-- name: Download Intel NPU packages
-  ansible.builtin.get_url:
-    url: "{{ item }}"
-    dest: "/tmp/{{ item | basename }}"
-  loop:
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-driver-compiler-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-fw-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-level-zero-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-
-
-- name: Install libtbb12 dependency
-  ansible.builtin.apt:
-    update_cache: yes
-    name: libtbb12
-    state: present
-  become: true
-
-- name: Install packages
-  ansible.builtin.apt:
-    deb: "/tmp/{{ item | basename }}"
-  loop:
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-driver-compiler-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-fw-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-    - "https://github.com/intel/linux-npu-driver/releases/download/v1.10.0/intel-level-zero-npu_1.10.0.20241107-11729849322_ubuntu22.04_amd64.deb"
-  become: true
-
-- name: Check if Level Zero is installed
-  ansible.builtin.command:
-    cmd: dpkg -l level-zero
-  register: level_zero_installed
-  failed_when: false
+---
+- name: NPU | Check Intel NPU device present
+  ansible.builtin.stat:
+    path: /dev/accel/accel0
+  register: npu_device
   changed_when: false
-  become: true
+  tags:
+    - npu
 
-- name: Download and install Level Zero if missing
+# The driver stack, Level Zero runtime, render group and udev rule apply only
+# on machines with actual Intel NPU hardware (/dev/accel/accel0). Gate the
+# entire install on device presence so generic VMs/hosts skip it cleanly and
+# bare-metal NPU machines provision it.
+- name: NPU | Install driver stack on NPU hardware
+  when: npu_device.stat.exists
+  tags:
+    - npu
   block:
-    - name: Download Level Zero package
-      ansible.builtin.get_url:
-        url: "https://github.com/oneapi-src/level-zero/releases/download/v1.17.44/level-zero_1.17.44+u22.04_amd64.deb"
-        dest: "/tmp/level-zero_1.17.44+u22.04_amd64.deb"
-
-    - name: Install Level Zero package
+    - name: NPU | Remove old packages
       ansible.builtin.apt:
-        deb: "/tmp/level-zero_1.17.44+u22.04_amd64.deb"
+        name:
+          - intel-driver-compiler-npu
+          - intel-fw-npu
+          - intel-level-zero-npu
+        state: absent
+        purge: true
       become: true
 
-  when: level_zero_installed.rc != 0
+    - name: NPU | Install libtbb12 dependency
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400
+        name: libtbb12
+        state: present
+      become: true
 
+    - name: NPU | Download Intel NPU driver tarball
+      ansible.builtin.get_url:
+        url: "{{ npu_driver_url }}"
+        dest: "/tmp/{{ npu_driver_url | basename }}"
+        mode: '0644'
 
-# reboot
-# # if everything works, we should see /dev/accel/accel0 device
-# ls /dev/accel/accel0
-# /dev/accel/accel0
-# # to receive intel_vpu state
-# dmesg
-# User access to the device
-# As a root user, this step can be skipped.
+    - name: NPU | Unpack Intel NPU driver tarball
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ npu_driver_url | basename }}"
+        dest: /tmp/npu-driver
+        remote_src: true
+        creates: /tmp/npu-driver
 
-# The new device /dev/accel/accel0 requires manual setting of permissions access.
-# The accel devices should be in the "render" group in Ubuntu:
+    - name: NPU | Install Intel NPU debs
+      ansible.builtin.apt:
+        deb: "{{ item }}"
+      loop: "{{ query('ansible.builtin.fileglob', '/tmp/npu-driver/*.deb') }}"
+      become: true
 
-# # set the render group for accel device
-# sudo chown root:render /dev/accel/accel0
-# sudo chmod g+rw /dev/accel/accel0
-# # add user to the render group
-# sudo usermod -a -G render <user-name>
-# # user needs to restart the session to use the new group (log out and log in)
-# The above steps must be repeated each time module is reloaded or on every reboot.
-# To avoid manual setup of the group for accel device, the udev rules can be used:
+    - name: NPU | Check Level Zero presence
+      ansible.builtin.command: dpkg -l libze1
+      register: level_zero_installed
+      failed_when: false
+      changed_when: false
+      become: true
 
-# sudo bash -c "echo 'SUBSYSTEM==\"accel\", KERNEL==\"accel*\", GROUP=\"render\", MODE=\"0660\"' > /etc/udev/rules.d/10-intel-vpu.rules"
-# sudo udevadm control --reload-rules
-# sudo udevadm trigger --subsystem-match=accel
+    - name: NPU | Download Level Zero package
+      ansible.builtin.get_url:
+        url: "{{ level_zero_url }}"
+        dest: "/tmp/{{ level_zero_url | basename }}"
+        mode: '0644'
+      when: level_zero_installed.rc != 0
 
+    - name: NPU | Install Level Zero package
+      ansible.builtin.apt:
+        deb: "/tmp/{{ level_zero_url | basename }}"
+      become: true
+      when: level_zero_installed.rc != 0
 
-# In case of NPU is not visible, always check the access to the device with following command:
+    - name: NPU | Add user to render group for accel device access
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        groups: render
+        append: true
+      become: true
 
-# $ ls -lah /dev/accel/accel0
-# crw-rw---- 1 root render 261, 0 Mar 22 13:22 /dev/accel/accel0
-# If render is missing, or crw-rw---- is not set, please repeat the steps to set the access to the device.
-
-# Source:  https://github.com/intel/linux-npu-driver/blob/main/README.md
+    - name: NPU | Install udev rule for accel devices
+      ansible.builtin.copy:
+        content: |
+          SUBSYSTEM=="accel", KERNEL=="accel*", GROUP="render", MODE="0660"
+        dest: /etc/udev/rules.d/10-intel-vpu.rules
+        mode: '0644'
+        owner: root
+        group: root
+      become: true
+      notify: Reload udev rules

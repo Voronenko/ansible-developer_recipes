@@ -1,0 +1,38 @@
+---
+- name: Robomongo | Check if installed
+  ansible.builtin.command: dpkg-query -W robomongo
+  register: robomongo_check_deb
+  become: true
+  failed_when: robomongo_check_deb.rc > 1
+  changed_when: false
+  tags:
+    - worktools
+    - robomongo
+
+- name: Robomongo | Download package
+  ansible.builtin.get_url:
+    url: "https://download.robomongo.org/{{ robomongo_version }}/linux/robomongo-{{ robomongo_version }}-x86_64.deb"
+    dest: "/tmp/robomongo.deb"
+    mode: '0644'
+  when: robomongo_check_deb.rc == 1
+  tags:
+    - worktools
+    - robomongo
+
+- name: Robomongo | Install package
+  ansible.builtin.apt:
+    deb: "/tmp/robomongo.deb"
+  become: true
+  when: robomongo_check_deb.rc == 1
+  tags:
+    - worktools
+    - robomongo
+
+- name: Robomongo | Clean up package
+  ansible.builtin.file:
+    path: "/tmp/robomongo.deb"
+    state: absent
+  when: robomongo_check_deb.rc == 1
+  tags:
+    - worktools
+    - robomongo

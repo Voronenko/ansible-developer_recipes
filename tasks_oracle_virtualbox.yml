@@ -1,45 +1,68 @@
-
-- block:
-
-  - name:  Oracle VBox | register signing key (1/2)
-    apt_key:
-      url: https://www.virtualbox.org/download/oracle_vbox_2016.asc
-      state: present
-      keyring: /usr/share/keyrings/oracle-virtualbox-2016.gpg
-    become: true
-
-  - name:  Oracle VBox | register older debian signing key (1/2)
-    apt_key:
-      url: http://download.virtualbox.org/virtualbox/debian/oracle_vbox_2016.asc
-      state: present
-      keyring: /usr/share/keyrings/oracle-virtualbox-2016.gpg
-    become: true
-
-  - name: Oracle VBox | add apt repository
-    apt_repository:
-      repo: 'deb http://download.virtualbox.org/virtualbox/debian {{ansible_distribution_release}} contrib'
-      state: present
-    become: true
-    tags:
-      -oracle_vbox
-      -setup
-
-  - name: Oracle VBox | Install oracle virtualbox
-    apt:
-      update_cache: yes
-      pkg: virtualbox-7.1
-      state: present
-    become: true
-    tags:
-      -oracle_vbox
-      -setup
-
-  - name: Oracle VBox | Add current user to vboxusers group
-    user:
-      name: "{{ ansible_user_id }}"
-      groups: vboxusers
-      append: yes
-    become: true
-
+---
+- name: Oracle VBox | Check if installed
+  ansible.builtin.command: dpkg-query -W virtualbox-7.2
+  register: vbox_check_deb
+  become: true
+  failed_when: vbox_check_deb.rc > 1
+  changed_when: false
   when: ansible_os_family == "Debian"
+  tags:
+    - oracle_vbox
+    - setup
 
+- name: Oracle VBox | Download signing key
+  ansible.builtin.get_url:
+    url: https://www.virtualbox.org/download/oracle_vbox_2016.asc
+    dest: /tmp/oracle_vbox_2016.asc
+    mode: '0644'
+  become: true
+  when: ansible_os_family == "Debian"
+  tags:
+    - oracle_vbox
+    - setup
+
+- name: Oracle VBox | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /usr/share/keyrings/oracle-virtualbox-2016.gpg /tmp/oracle_vbox_2016.asc
+    creates: /usr/share/keyrings/oracle-virtualbox-2016.gpg
+  become: true
+  when: ansible_os_family == "Debian"
+  tags:
+    - oracle_vbox
+    - setup
+
+- name: Oracle VBox | Add apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/oracle-virtualbox-2016.gpg] https://download.virtualbox.org/virtualbox/debian {{ ansible_distribution_release }} contrib"
+    filename: virtualbox
+    update_cache: true
+  become: true
+  when: ansible_os_family == "Debian"
+  tags:
+    - oracle_vbox
+    - setup
+
+- name: Oracle VBox | Install oracle virtualbox
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+    name: virtualbox-7.2
+    state: present
+  become: true
+  when:
+    - ansible_os_family == "Debian"
+    - vbox_check_deb.rc == 1
+  tags:
+    - oracle_vbox
+    - setup
+
+- name: Oracle VBox | Add current user to vboxusers group
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    groups: vboxusers
+    append: true
+  become: true
+  when: ansible_os_family == "Debian"
+  tags:
+    - oracle_vbox
+    - setup

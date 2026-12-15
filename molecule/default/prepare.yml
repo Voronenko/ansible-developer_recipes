@@ -2,15 +2,16 @@
 - name: Prepare
   hosts: all
   gather_facts: false
-  pre_tasks:
+  become: true
+  tasks:
     - name: Install python for Ansible
-      raw: test -e /usr/bin/python || test -e /usr/bin/python3 || (apt -y update && apt install -y python-minimal)
-      become: true
+      ansible.builtin.raw: test -e /usr/bin/python3 || (apt-get update && apt-get install -y python3)
       changed_when: false
 
-    - name: gather facts
-      setup:
+    - name: Gather facts
+      ansible.builtin.setup:
 
-    # - name: Ensure lightdm
-    #   apt: pkg="lightdm" state="present"
-    #   become: true
+    - name: Update apt cache once
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400

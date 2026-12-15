@@ -1,0 +1,63 @@
+---
+- name: Webmin | Add apt repository
+  ansible.builtin.copy:
+    content: |
+      deb [signed-by=/etc/apt/keyrings/webmin.gpg] https://download.webmin.com/download/repository sarge contrib
+    dest: /etc/apt/sources.list.d/webmin.list
+    mode: '0644'
+    owner: root
+    group: root
+  when: ansible_os_family == "Debian"
+  become: true
+  tags:
+    - webmin
+    - setup
+
+- name: Webmin | Download Webmin key
+  ansible.builtin.get_url:
+    url: 'https://download.webmin.com/jcameron-key.asc'
+    dest: /tmp/webmin-jcameron-key.asc
+    mode: '0644'
+  become: true
+  tags:
+    - webmin
+    - setup
+
+- name: Webmin | Dearmor key into trusted keyring
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /etc/apt/keyrings/webmin.gpg /tmp/webmin-jcameron-key.asc
+    creates: /etc/apt/keyrings/webmin.gpg
+  become: true
+  tags:
+    - webmin
+    - setup
+
+- name: Webmin | Refresh apt cache for newly added repository
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 0
+  become: true
+  tags:
+    - webmin
+    - setup
+
+- name: Webmin | Install Webmin and prerequisites
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400
+    name: "{{ item }}"
+    state: present
+  become: true
+  loop:
+    - perl
+    - libnet-ssleay-perl
+    - openssl
+    - libauthen-pam-perl
+    - libpam-runtime
+    - libio-pty-perl
+    - apt-show-versions
+    - python3
+    - webmin
+  tags:
+    - webmin
+    - setup

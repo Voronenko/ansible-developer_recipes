@@ -1,7 +1,35 @@
+---
+- name: Anaconda | Check if installed
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/anaconda3/bin/conda"
+  register: anaconda_bin
+  changed_when: false
+  tags:
+    - anaconda
 
-# todo
-# https://repo.anaconda.com/archive/Anaconda3-2024.10-1-Linux-x86_64.sh
+- name: Anaconda | Download installer
+  ansible.builtin.get_url:
+    url: "https://repo.anaconda.com/archive/{{ anaconda_installer }}"
+    dest: "/tmp/{{ anaconda_installer }}"
+    mode: '0755'
+  when: not anaconda_bin.stat.exists
+  tags:
+    - anaconda
 
-# curl -O https://repo.anaconda.com/archive/Anaconda3-2023.09-0-Linux-x86_64.sh
+- name: Anaconda | Run installer
+  ansible.builtin.command: "/tmp/{{ anaconda_installer }} -b -p {{ ansible_env.HOME }}/anaconda3"
+  args:
+    creates: "{{ ansible_env.HOME }}/anaconda3/bin/conda"
+  become: true
+  become_user: "{{ deploy_user }}"
+  when: not anaconda_bin.stat.exists
+  tags:
+    - anaconda
 
-# bash Anaconda3-2023.09-0-Linux-x86_64.sh
+- name: Anaconda | Clean up installer
+  ansible.builtin.file:
+    path: "/tmp/{{ anaconda_installer }}"
+    state: absent
+  when: not anaconda_bin.stat.exists
+  tags:
+    - anaconda

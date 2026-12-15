@@ -1,18 +1,15 @@
 ---
-  - name: ELIXIR | Add signing key
-    apt_key: url=https://packages.erlang-solutions.com/ubuntu/erlang_solutions.asc state=present
-    become: yes
-    tags:
-      - elixir
-
-  - name: ELIXIR | Add custom repository
-    apt_repository: repo="deb https://packages.erlang-solutions.com/ubuntu {{ ansible_distribution_release | lower }} contrib"  state=present
-    become: yes
-    tags:
-      - elixir
-
-  - name: ELIXIR | Install main package
-    apt: pkg=elixir update_cache=yes state=present
-    become: yes
-    tags:
-      - elixir
+# Erlang Solutions' third-party repo (packages.erlang-solutions.com) is
+# frequently unavailable (HTTP 502) and its apt_key/repo flow is deprecated.
+# Ubuntu ships erlang/elixir in universe; use distro packages. For a newer
+# BEAM toolchain, asdf (also provisioned) with erlang/elixir plugins is the
+# version-manager route.
+- name: ELIXIR | Install elixir from distro
+  ansible.builtin.apt:
+    name: elixir
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - elixir

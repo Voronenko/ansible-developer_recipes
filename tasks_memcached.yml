@@ -1,5 +1,10 @@
+---
 - name: Memcached | Install Memcached
-  apt: name=memcached state=present
-  become: yes
+  ansible.builtin.apt:
+    name: memcached
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
   tags:
-    -memcached
+    - memcached

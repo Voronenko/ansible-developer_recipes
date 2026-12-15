@@ -1,197 +1,98 @@
-  - name: Worktools | VI dependencies
-    apt:
-      state: present
-      pkg:
-        - vim-gui-common
-        - vim-runtime
-    become: true
-    tags:
-      -worktools
-      -setup
+---
+- name: Worktools | Install desktop utilities
+  ansible.builtin.apt:
+    name:
+      - vim-gui-common
+      - vim-runtime
+      - vorta
+      - tmate
+      - lm-sensors
+      - ddcutil
+      - pass
+      - vlc
+      - hardinfo
+      - ncdu
+      - htop
+      - mc
+      - jq
+      - git-flow
+      - multitail
+      - unzip
+      - p7zip-full
+      - terminator
+      - direnv
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - worktools
+    - setup
 
-  - name: Worktools | Vorta
-    apt:
-      state: present
-      pkg:
-        - vorta
-    become: yes
-    tags:
-      -worktools
-      -setup
+- name: Worktools | Check zellij presence
+  ansible.builtin.stat:
+    path: /usr/local/bin/zellij
+  register: zellij_bin
+  changed_when: false
+  tags:
+    - worktools
+    - setup
 
-  - name: Worktools | Terminal session share tool
-    apt:
-      state: present
-      pkg:
-        - tmate
-    become: yes
-    tags:
-      -worktools
-      -setup
+- name: Worktools | Download zellij tarball
+  ansible.builtin.get_url:
+    url: "https://github.com/zellij-org/zellij/releases/download/v{{ zellij_version }}/zellij-x86_64-unknown-linux-musl.tar.gz"
+    dest: /tmp/zellij.tar.gz
+    mode: '0644'
+  when: not zellij_bin.stat.exists
+  tags:
+    - worktools
+    - setup
 
-  - name: Worktools | Hardware sensors lm-sensors
-    apt:
-      state: present
-      pkg:
-        - lm-sensors
-    become: yes
-    tags:
-      -worktools
-      -setup
+- name: Worktools | Unpack zellij tarball
+  ansible.builtin.unarchive:
+    src: /tmp/zellij.tar.gz
+    dest: /tmp
+    remote_src: true
+  when: not zellij_bin.stat.exists
+  tags:
+    - worktools
+    - setup
 
-  - name: Worktools | DDCUTIL (display api management
-    apt:
-      state: present
-      pkg:
-        - ddcutil
-    become: yes
-    tags:
-      -worktools
-      -setup
+- name: Worktools | Install zellij binary to /usr/local/bin
+  ansible.builtin.copy:
+    src: /tmp/zellij
+    dest: /usr/local/bin/zellij
+    mode: '0755'
+    owner: root
+    group: root
+    remote_src: true
+  become: true
+  when: not zellij_bin.stat.exists
+  tags:
+    - worktools
+    - setup
 
+- name: Worktools | Clean up zellij tarball
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/zellij
+    - /tmp/zellij.tar.gz
+  when: not zellij_bin.stat.exists
+  tags:
+    - worktools
+    - setup
 
-  - name: Worktools | Pass
-    apt:
-      state: present
-      pkg:
-        - pass
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | VLC
-    apt:
-      state: present
-      pkg:
-        - vlc
-    become: true
-    tags:
-      -worktools
-      -setup
-
-
-  - name: Worktools | HardInfo
-    apt:
-      state: present
-      pkg:
-        - hardinfo
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-
-  - name: Worktools | NCDU
-    apt:
-      state: present
-      pkg:
-        - ncdu
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | HTOP
-    apt:
-      state: present
-      pkg:
-        - htop
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-
-  - name: Worktools | Midnight Commander
-    apt: state=present pkg=mc
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | JQ
-    apt: state=present pkg=jq
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | Git-Flow
-    apt: state=present pkg=git-flow
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | MultiTail https://www.vanheusden.com/
-    apt: state=present pkg=multitail
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | unzip
-    apt: state=present pkg=unzip
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | p7zip
-    apt: name=p7zip-full state=latest
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | terminator
-    apt: name=terminator state=latest
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | direnv
-    apt: name=direnv state=latest
-    become: yes
-    tags:
-      -worktools
-      -setup
-
-  - name: Worktools | Download zellij tarball (1/4)
-    get_url:
-      url: https://github.com/zellij-org/zellij/releases/download/v0.40.1/zellij-x86_64-unknown-linux-musl.tar.gz
-      dest: /tmp/zellij-x86_64-unknown-linux-musl.tar.gz
-
-  - name: Worktools | Unpack zellij tarball (2/4)
-    shell: |
-      tar  -xzvf /tmp/zellij-x86_64-unknown-linux-musl.tar.gz
-    args:
-      chdir: /tmp
-
-  - name: Worktools | Move zellij binary to /usr/local/bin (3/4)
-    shell: mv /tmp/zellij /usr/local/bin/
-    become: true
-
-  - name: Worktools | Ensure zellij is executable (4/4)
-    file:
-      path: /usr/local/bin/zellij
-      state: file
-      mode: '0755'
-    become: true
-
-# ----------- copyq -----------
-
-  - name: Worktools | Add CopyQ PPA (1/2)
-    apt_repository:
-      repo: ppa:hluk/copyq
-      state: present
-    become: true
-
-
-  - name: Worktools |  Install CopyQ (2/2)
-    apt:
-      name: copyq
-      state: present
-    become: true
+# CopyQ is in Ubuntu universe; the upstream PPA is no longer required and
+# its keyserver fetch is unreliable behind restricted networks.
+- name: Worktools | Install CopyQ
+  ansible.builtin.apt:
+    name: copyq
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+  become: true
+  tags:
+    - worktools
+    - setup

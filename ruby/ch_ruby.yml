@@ -1,41 +1,42 @@
 ---
-  - name: Ruby | Check if chruby is present
-    shell: test -x /usr/local/bin/chruby-exec
-    when: ansible_system == "Linux"
-    ignore_errors: yes
-    register: chruby_present
-    tags:
-      - ruby
+- name: Chruby | Check presence
+  ansible.builtin.stat:
+    path: /usr/local/bin/chruby-exec
+  register: chruby_exec
+  tags:
+    - ruby
 
-  - name: Ruby | Download chruby distribution
-    get_url:
-       url: "http://github.com/postmodern/chruby/archive/v{{ chruby_version }}.tar.gz"
-       dest: "/tmp/chruby-{{ chruby_version }}.tar.gz"
-    when: chruby_present is failed
-    tags:
-      - ruby
+- name: Chruby | Install from source
+  when: not chruby_exec.stat.exists
+  become: true
+  block:
+    - name: Chruby | Download release
+      ansible.builtin.get_url:
+        url: "https://github.com/postmodern/chruby/archive/refs/tags/v{{ chruby_version }}.tar.gz"
+        dest: "/tmp/chruby-{{ chruby_version }}.tar.gz"
+        mode: "0644"
 
-  - name: Ruby | unpack chruby
-    command: tar xf "/tmp/chruby-{{ chruby_version }}.tar.gz"
-    args:
-      chdir: "/tmp"
-    when: chruby_present is failed
-    tags:
-      - ruby
+    - name: Chruby | Unpack
+      ansible.builtin.unarchive:
+        src: "/tmp/chruby-{{ chruby_version }}.tar.gz"
+        dest: /tmp
+        remote_src: true
 
-  - name: Ruby | chruby install target
-    command: make install
-    args:
-      chdir: "/tmp/chruby-{{ chruby_version }}"
-    become: true
-    when: chruby_present is failed
-    tags:
-      - ruby
+    - name: Chruby | Make install
+      ansible.builtin.command: make install
+      args:
+        chdir: "/tmp/chruby-{{ chruby_version }}"
+        creates: /usr/local/bin/chruby-exec
+  tags:
+    - ruby
 
-  - name: Ruby | autoload script
-    template:
-      src: "{{root_dir}}/files/ruby/ch_ruby.sh.j2"
-      dest: /etc/profile.d/chruby.sh
-    become: true
-    tags:
-      - ruby
+- name: Chruby | Autoload script
+  ansible.builtin.template:
+    src: "{{ root_dir }}/files/ruby/ch_ruby.sh.j2"
+    dest: /etc/profile.d/chruby.sh
+    mode: "0644"
+    owner: root
+    group: root
+  become: true
+  tags:
+    - ruby

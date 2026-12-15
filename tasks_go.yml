@@ -1,52 +1,42 @@
-#  installs Go (http://golang.org/)  Dependency for gitlab
+# installs Go (http://golang.org/)  Dependency for gitlab
 ---
+- name: GO | Check if installed
+  ansible.builtin.stat:
+    path: /usr/local/go/bin/go
+  register: go_present
+  changed_when: false
+  tags:
+    - go
 
-  - name: GO | Check if installed
-    command: test -x /usr/local/go/bin/go
-    changed_when: False
-    ignore_errors: yes
-    register: go_present
-    tags:
-      -go
+- name: GO | Download distribution
+  ansible.builtin.get_url:
+    url: "https://go.dev/dl/go{{ go_version }}.linux-amd64.tar.gz"
+    dest: /tmp/go.tar.gz
+    mode: '0644'
+  when: not go_present.stat.exists
+  tags:
+    - go
 
-  - name: Go | Download distribution
-    get_url: url="https://storage.googleapis.com/golang/go{{ go_version | default('1.12.3') }}.linux-amd64.tar.gz"  dest=/tmp/go.tar.gz
-    when: go_present is failed
-    tags:
-      -go
+- name: GO | Unpack distribution
+  ansible.builtin.unarchive:
+    src: /tmp/go.tar.gz
+    dest: /usr/local
+    remote_src: true
+  become: true
+  when: not go_present.stat.exists
+  tags:
+    - go
 
-  - name: Go | Unpack distribution
-    unarchive: src=/tmp/go.tar.gz dest=/usr/local  copy=no
-    become: yes
-    when: go_present is failed
-    tags:
-      -go
-
-  - name: GO | prepare  /etc/profile.d/go_path.sh
-    file: path=/etc/profile.d/go_path.sh  state=touch mode="u=rw,g=r,o=r"
-    become: yes
-    tags:
-      -go
-
-  - name: Add the Go bin directory to the PATH environment variable for all users
-    lineinfile: dest=/etc/profile.d/go_path.sh regexp="{{ item.regexp }}" line="{{ item.line }}"
-    become: yes
-    with_items:
-      - {regexp: "^export PATH=.*", line: "export PATH=$PATH:/usr/local/go/bin"}
-    tags:
-      -go
-
-  - name: GO | prepare /etc/profile.d/go_path.sh
-    file: path=/etc/profile.d/go_path.sh  state=touch mode="u=rw,g=r,o=r"
-    become: yes
-    tags:
-      -go
-
-  - name: Set GOPATH for all users
-    lineinfile: dest=/etc/profile.d/go_path.sh regexp="{{ item.regexp }}" line="{{ item.line }}"
-    with_items:
-      - {regexp: "^export GOPATH=.*", line: "export GOPATH=/usr/local/go"}
-      - {regexp: "^export PATH=.*", line: "export PATH=$GOPATH/bin:$PATH"}
-    become: yes
-    tags:
-      -go
+- name: GO | Configure PATH and GOPATH for all users
+  ansible.builtin.copy:
+    content: |
+      export PATH=$PATH:/usr/local/go/bin
+      export GOPATH=/usr/local/go
+      export PATH=$GOPATH/bin:$PATH
+    dest: /etc/profile.d/go_path.sh
+    mode: '0644'
+    owner: root
+    group: root
+  become: true
+  tags:
+    - go
