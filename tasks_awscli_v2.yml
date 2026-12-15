@@ -46,11 +46,20 @@
   tags:
     - awscli
 
+- name: AWSCLI | Check Session Manager Plugin installed
+  ansible.builtin.command: dpkg-query -W -f='${Status}' session-manager-plugin
+  register: ssm_plugin_check
+  changed_when: false
+  failed_when: false
+  tags:
+    - awscli
+
 - name: AWSCLI | Download Session Manager Plugin
   ansible.builtin.get_url:
     url: "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb"
     dest: "/tmp/session-manager-plugin.deb"
     mode: '0644'
+  when: ssm_plugin_check.rc != 0
   tags:
     - awscli
 
@@ -59,6 +68,7 @@
     deb: "/tmp/session-manager-plugin.deb"
     state: present
   become: true
+  when: ssm_plugin_check.rc != 0
   tags:
     - awscli
 
@@ -66,5 +76,6 @@
   ansible.builtin.file:
     path: "/tmp/session-manager-plugin.deb"
     state: absent
+  when: ssm_plugin_check.rc != 0
   tags:
     - awscli

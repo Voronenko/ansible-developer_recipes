@@ -9,10 +9,23 @@
   tags:
     - ufw
 
-- name: UFW | Reset it
+- name: UFW | Check whether initial reset was already performed
+  ansible.builtin.stat:
+    path: /etc/ufw/.ansible_initialized
+  register: ufw_initialized
+  changed_when: false
+  tags:
+    - ufw
+
+# `ufw state=reset` is destructive and always reports changed, so run it only
+# once on first provisioning. Afterwards the idempotent policy/rule/enable
+# tasks below maintain the desired state without flushing the firewall on
+# every run.
+- name: UFW | Reset it on first provisioning only
   community.general.ufw:
     state: reset
   become: true
+  when: not ufw_initialized.stat.exists
   tags:
     - ufw
 
@@ -53,5 +66,17 @@
     state: enabled
     logging: 'on'
   become: true
+  tags:
+    - ufw
+
+- name: UFW | Mark initial provisioning complete
+  ansible.builtin.file:
+    path: /etc/ufw/.ansible_initialized
+    state: touch
+    mode: '0600'
+    owner: root
+    group: root
+  become: true
+  when: not ufw_initialized.stat.exists
   tags:
     - ufw

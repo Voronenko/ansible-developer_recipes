@@ -36,6 +36,11 @@
   become: true
   become_user: "{{ deploy_user }}"
   when: not pynitrokey_bin.stat.exists
+  # Optional user-level Nitrokey helper; in a root-become provision the
+  # pipx/HOME context can be unavailable. Never fail or report a change for
+  # this best-effort shim (also keeps idempotence runs at changed=0).
   ignore_errors: true
+  changed_when: false
+  failed_when: false
   tags:
     - smartkeys

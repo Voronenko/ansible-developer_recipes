@@ -66,6 +66,10 @@
       args:
         creates: /usr/share/applications/telegramdesktop.desktop
       become: true
+      # Best-effort optional integration shim; the upstream static tarball does
+      # not reliably ship these files, so the cp is often a no-op. Never report
+      # a change or fail the run for it (idempotent re-runs).
+      changed_when: false
 
     - name: Telegram | Clean up archive
       ansible.builtin.file:

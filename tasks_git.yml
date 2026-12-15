@@ -33,10 +33,14 @@
         owner: root
         group: root
       become: true
+      register: git_ppa_list
 
     - name: GIT | Refresh apt cache for PPA
       ansible.builtin.apt:
         update_cache: true
+        # Force an update only when the source list was just added/changed;
+        # otherwise a fresh cache makes this a no-op (idempotent re-runs).
+        cache_valid_time: "{{ 0 if git_ppa_list is changed else 86400 }}"
       become: true
   rescue:
     - name: GIT | Remove unusable PPA source and key
