@@ -86,130 +86,163 @@
     - include_tasks: use/__detect_node_path.yml
     - include_tasks: use/__detect_ruby_path.yml
 
-#    - include_tasks: tasks_keyless_setup.yml                           # yubikey/nitrokey
-#    - include_tasks: tasks_docker.yml                          # docker
-#    - include_tasks: tasks_google_chrome.yml                   # google chrome browser
-#    - include_tasks: tasks_worktools.yml                       # swiss knife for desktop utilities
-#    - include_tasks: tasks_nvm.yml                             # - // - using nvm
-#    - include_tasks: tasks_jenv.yml                            # multiple java versions using nvm
-#    - include_tasks: tasks_git.yml                             # upgrade git to the most recent one
-#    - include_tasks: tasks_ruby.yml                            # Installs ruby 3.3 with versions manager
-#    - include_tasks: tasks_dbeawer.yml                         # mysql | postgre GUI tool
-#    - include_tasks: tasks_zoom.yml                            # Zoom messenger
-#    - include_tasks: tasks_teams.yml                           # Teams messenger unofficial client
-#    - include_tasks: tasks_python_pyenv.yml                    # Python version manager
-#    - include_tasks: tasks_tfenv.yml                            # Terraform version manager
-#    - include_tasks: tasks_oracle_virtualbox.yml               # Oracle Virtual Box
-#    - include_tasks: tasks_vagrant.yml                         # Vagrant
-#    - include_tasks: tasks_vscode.yml                          # VSCode
-#    - include_tasks: tasks_smartkeys.yml                       # Yubikey/Nitrokey
-#    - include_tasks: tasks_mattermost.yml                       # mattermost
-#    - include_tasks: tasks_awscli_v2.yml                         # aws cli v2
-#    - include_tasks: tasks_gcloud.yml                           # gcloud cli
-#    - include_tasks: tasks_asdf.yml
-#    - include_tasks: tasks_kube.yml
-#    - include_tasks: tasks_log_readers.yml
-#    - include_tasks: tasks_logitech.yml
-#    - include_tasks: vpn/tasks_pritunl.yml
-#    - include_tasks: tasks_postgres_client.yml
-#    - include_tasks: tasks_browser_vivaldi.yml
+# =============================================================================
+# Available recipe menu — all optional; uncomment what you need.
+# Paths are relative to the playbook directory (this repo root).
+#
+# Auto-loaded internals: the use/__detect_{init_system,node_path,ruby_path}.yml
+# includes above run automatically via pre_tasks/tasks. Do not include the
+# other use/__*.yml partials directly — they are ordered internals.
+# =============================================================================
 
-#     / validated
-#     - include_tasks: tools/tasks_ubuntu_disableguestlogin.yml  # disable guest login enabled by default
-#     - include_tasks: tasks_python.yml                          # basic updates to py & pip
-#     - include_tasks: tasks_python3.yml                         # python3
-#     - include_tasks: tools/tasks_tmux.yml                      # If you are the tmux fun
-#     - include_tasks: tools/tasks_ssvnc.yml                     # VNC Viewer (alternative to Reminna, to overcome some issues with specific VNC servers)
-#     - include_tasks: tasks_percona_toolkit.yml                 # percona tools for mysql
-#     - include_tasks: java/tasks_jython.yml                     # python for jvm (Jython project)
-#     - include_tasks: java/tasks_gradle.yml                     # gradle java build tool
-#     - include_tasks: tasks_d.yml                               # D Language
-#     MICROSOFT
-#     - include_tasks: tools/tasks_azure_tools.yml              # Azure tools as per https://docs.microsoft.com/en-us/azure/xplat-cli-install
+# ---- Base system & Python ---------------------------------------------------
+#    - include_tasks: tasks_prepare_common_pkgs.yml   # common packages
+#    - include_tasks: tasks_cleanupubuntu.yml         # remove desktop bloat/games
+#    - include_tasks: tasks_python3.yml              # distro python3 + pip + build deps
+#    - include_tasks: tasks_python_anaconda.yml      # Anaconda (optional, per-user)
 
-#      RUBY
-#     - include_tasks: ruby/ch_ruby.yml                          # chruby
-#     - include_tasks: ruby/ruby_install.yml                     # ruby-install
-#     - include_tasks: ruby/ruby.yml                             # installs ruby itself
-#      LAMP
-#     - include_tasks: lamp/phpdox.yml                            # phpdox documentator
-#     - include_tasks: lamp/doxygen.yml                           # doxygen documentator
-#     - include_tasks: lamp/phploc.yml                            # phploc tool
-#     - include_tasks: lamp/phpcs.yml                             # phpcs tool
-#     - include_tasks: lamp/phpmd.yml                             # phpmd tool
-#     GO language
-#     - include_tasks: tasks_go.yml                              # google go language
-#     ERLANG & ELIXIR
-#     - include_tasks: tasks_erlang.yml
-#     - include_tasks: tasks_elixir.yml
-#     - include_tasks: tools/tasks_expect.yml                    # expect tool
-#     - include_tasks: tools/tasks_plantuml.yml                  # plant uml
-#     - include_tasks: tools/tasks_schemacrawler.yml             # DB Schema crawler
-#     - include_tasks: tools/tasks_schemaspy.yml                 # DB Schema Spy tool
-#     - include_tasks: tools/tasks_toggle.yml                    # toggle time tracker
-#     - include_tasks: tools/tasks_dpr.yml                       # d.pr screenshoting tool
-#     - include_tasks: tools/tasks_zeal.yml                      # zeal documentation browser
-#     VMWARE
-#     - include_tasks: vmware/tasks_vmware_tools.yml             # ESX vmware tools
+# ---- Security, firewall & hardware keys -------------------------------------
+#    - include_tasks: tasks_fail2ban.yml             # fail2ban + jail
+#    - include_tasks: tasks_ssh_security.yml         # sshd hardening + fail2ban
+#    - include_tasks: tasks_ufw.yml                  # ufw firewall baseline
+#    - include_tasks: tasks_keyless_setup.yml        # YubiKey/Nitrokey u2f/gpg
+#    - include_tasks: tasks_smartkeys.yml            # YubiKey/Nitrokey manager tools
 
-#    DEVELOPMENT
-#     - include_tasks: tools/tasks_mailhog.yml                    # Web and API based SMTP testing
-#     - include_tasks: tools/tasks_swaggerui.yml                  # REST API documentation viewer
-#     - include_tasks: tools/tasks_swaggerui.yml                  # REST API documentation viewer
-#     - include_tasks: tools/tasks_pgweb.yml                      # WEB GUI for postgres
+# ---- Services & daemons -----------------------------------------------------
+#    - include_tasks: tasks_memcached.yml            # memcached
+#    - include_tasks: tasks_monit.yml                # monit process monitor
+#    - include_tasks: tasks_supervisord.yml          # supervisor
+#    - include_tasks: tasks_sendmail.yml             # sendmail
 
-# COMMUNICATIONS
-#     - include_tasks: tools/tasks_skype.yml                       # skype 4.3
-#     - include_tasks: tools/tasks_slack_client.yml               # slack
-#     - include_tasks: tools/tasks_hipchat_client.yml             # hipchat
-#     - include_tasks: tools/tasks_fabric.yml                     # http://www.fabfile.org/ deployment tool
+# ---- Web servers ------------------------------------------------------------
+#    - include_tasks: tasks_apache.yml               # Apache httpd + modules
+#    - include_tasks: tasks_nginx.yml                # nginx
 
-#  TIME TRACKING
-#     - include_tasks: tools/tasks_toggle.yml
+# ---- Containers, cloud, databases & DevOps ---------------------------------
+#    - include_tasks: tasks_docker.yml               # docker engine + ctop/compose/helpers
+#    - include_tasks: tasks_github_cli.yml           # GitHub CLI (gh)
+#    - include_tasks: tasks_awscli_v2.yml            # AWS CLI v2 + SSM plugin
+#    - include_tasks: tasks_gcloud.yml               # Google Cloud SDK
+#    - include_tasks: tasks_kube.yml                 # kubectl + kustomize
+#    - include_tasks: tasks_tfenv.yml                # Terraform version manager
+#    - include_tasks: tasks_postgres_client.yml      # PostgreSQL client
+#    - include_tasks: tasks_percona_toolkit.yml      # Percona Toolkit (MySQL)
 
-# Local LAMP debugging
-#     - include_tasks: vagrant/tasks_vagrant_php_xdebug.yml
+# ---- Languages & version managers ------------------------------------------
+#    - include_tasks: tasks_git.yml                  # modern git (PPA)
+#    - include_tasks: tasks_go.yml                   # Go toolchain
+#    - include_tasks: tasks_ruby.yml                 # Ruby via chruby/ruby-install (wrapper)
+#    - include_tasks: tasks_nvm.yml                  # Node.js via nvm
+#    - include_tasks: tasks_jenv.yml                 # jEnv (Java versions)
+#    - include_tasks: tasks_python_pyenv.yml         # pyenv + pyenv-virtualenv
+#    - include_tasks: tasks_asdf.yml                # asdf multi-runtime manager
+#    - include_tasks: tasks_erlang.yml              # Erlang
+#    - include_tasks: tasks_elixir.yml               # Elixir
 
-# 3rd party code editors
-#     - include_tasks: tools/tasks_microsoft_visual_studio_code.yml
-#     - include_tasks: tools/tasks_brackets_io.yml
-#     - include_tasks: tools/tasks_lighttable.yml
-#     - include_tasks: tools/tasks_atom.yml
-#     - include_tasks: tools/tasks_sublime.yml
+# ---- Virtualization & laptop hardware ---------------------------------------
+#    - include_tasks: tasks_oracle_virtualbox.yml   # Oracle VirtualBox
+#    - include_tasks: tasks_vagrant.yml              # Vagrant + plugins
+#    - include_tasks: tasks_linux_npu_driver.yml    # Intel NPU driver (NPU hardware only)
+#    - include_tasks: tasks_logitech.yml            # Logitech receivers (Solaar)
 
-# 3rd party tools
-#     - include_tasks: tools/tasks_s3cmd.yml  # amazon s3 helper tool
-#     - include_tasks: tools/tasks_openshift_rhctools.yml  # redhat openshift cli
-#     - include_tasks: tools/tasks_travis_clienttools.yml  # travis cli
-#     - include_tasks: tools/tasks_truecrypt.yml  # legacy truecrypt implementation
-#     - include_tasks: tools/tasks_veracrypt.yml  # truecrypt implementation and successor
-#     - include_tasks: tools/tasks_chrome_remote_desktop.yml  # remote access to your box
-#     - include_tasks: tools/tasks_dpr.yml # d.pr python client, recently had issues with running
-#     - include_tasks: tools/tasks_osquery.yml  # osquery.io package to query server data via sql like syntax
-#     - include  tools/tasks_logwatch.yml # logwatch
-#     - include_tasks: tools/tasks_rsyslog.yml  # syslog server
-#     - include_tasks: tools/tasks_syncthing.yml # opensource file synchronizer
-#     - include_tasks: tools/tasks_kindlegen.yml # Installs kindle convertor for publishing books to amazon
+# ---- Desktop & GUI applications ---------------------------------------------
+#    - include_tasks: tasks_google_chrome.yml       # Google Chrome
+#    - include_tasks: tasks_browser_vivaldi.yml      # Vivaldi browser
+#    - include_tasks: tasks_vscode.yml               # Visual Studio Code
+#    - include_tasks: tasks_teams.yml               # Teams-for-Linux (unofficial)
+#    - include_tasks: tasks_zoom.yml                 # Zoom
+#    - include_tasks: tasks_telegram.yml            # Telegram Desktop (+ static fallback)
+#    - include_tasks: tasks_mattermost.yml          # Mattermost desktop
+#    - include_tasks: tasks_dbeawer.yml             # DBeaver (MySQL/Postgres GUI)
+#    - include_tasks: tasks_worktools.yml           # desktop utilities (htop, mc, jq, vlc, ...)
+#    - include_tasks: tasks_appimage_tools.yml      # AppImageLauncher
+#    - include_tasks: tasks_log_readers.yml         # lnav log reader
+#    - include_tasks: tasks_nextcloud.yml            # Nextcloud desktop client
 
-# Devops tools
-#     - include_tasks: tasks_terraform.yml
+# =============================================================================
+# Bundled recipe collections (subdirectories)
+# =============================================================================
 
+# ---- Security audit tools: secure/ ------------------------------------------
+#    - include_tasks: secure/tasks_auditd.yml
+#    - include_tasks: secure/tasks_debsums.yml
+#    - include_tasks: secure/tasks_lynis.yml
+#    - include_tasks: secure/tasks_rkhunter.yml
 
-# Security tools
-#     - include_tasks: secure/tasks_auditd.yml
-#     - include_tasks: secure/tasks_debsums.yml
-#     - include_tasks: secure/tasks_lynis.yml
-#     - include_tasks: secure/tasks_rkhunter.yml
+# ---- Desktop/system utilities: tools/ ---------------------------------------
+#    - include_tasks: tools/tasks_ubuntu_disableguestlogin.yml
+#    - include_tasks: tools/tasks_tmux.yml
+#    - include_tasks: tools/tasks_ssvnc.yml
+#    - include_tasks: tools/tasks_expect.yml
+#    - include_tasks: tools/tasks_plantuml.yml
+#    - include_tasks: tools/tasks_schemacrawler.yml
+#    - include_tasks: tools/tasks_schemaspy.yml
+#    - include_tasks: tools/tasks_pgweb.yml
+#    - include_tasks: tools/tasks_mailhog.yml
+#    - include_tasks: tools/tasks_swaggerui.yml
+#    - include_tasks: tools/tasks_syncthing.yml
+#    - include_tasks: tools/tasks_rsyslog.yml
+#    - include_tasks: tools/tasks_logwatch.yml
+#    - include_tasks: tools/tasks_osquery.yml
+#    - include_tasks: tools/tasks_chrome_remote_desktop.yml
+#    - include_tasks: tools/tasks_veracrypt.yml
+#    - include_tasks: tools/tasks_s3cmd.yml
+#    - include_tasks: tools/tasks_openshift_rhctools.yml
+#    - include_tasks: tools/tasks_travis_clienttools.yml
+#    - include_tasks: tools/tasks_azure_tools.yml
+#    - include_tasks: tools/tasks_fabric.yml
+#    - include_tasks: tools/tasks_kindlegen.yml
+#    - include_tasks: tools/tasks_toggle.yml
+#    - include_tasks: tools/tasks_dpr.yml
+#    - include_tasks: tools/tasks_zeal.yml
+#    - include_tasks: tools/tasks_sublime.yml
 
-# VPN Clients
+# ---- Java/JVM: java/ --------------------------------------------------------
+#    - include_tasks: java/tasks_gradle.yml
+#    - include_tasks: java/tasks_jython.yml
 
-#     - include_tasks: vpn/tasks_openfortigui.yml
+# ---- LAMP QA/docs: lamp/ (note: no tasks_ prefix) ---------------------------
+#    - include_tasks: lamp/doxygen.yml
+#    - include_tasks: lamp/phpdox.yml
+#    - include_tasks: lamp/phploc.yml
+#    - include_tasks: lamp/phpcs.yml
+#    - include_tasks: lamp/phpmd.yml
 
+# ---- VMware guest tools: vmware/ --------------------------------------------
+#    - include_tasks: vmware/tasks_vmware_tools.yml
+#    - include_tasks: vmware/tasks_vmware_tools_xenial.yml
 
-#  Thinkpad reladed thingy
-#     - include_tasks: thinkpad/desktop_icons_pack.yml              # desktop icons
-#     - include_tasks: thinkpad/shortcuts.yml                       # desktop shortcuts
-#     - include_tasks: thinkpad/powermanagement.yml                 # power management tools
+# ---- ThinkPad / laptop: thinkpad/ -------------------------------------------
+#    - include_tasks: thinkpad/desktop_icons_pack.yml
+#    - include_tasks: thinkpad/shortcuts.yml
+#    - include_tasks: thinkpad/powermanagement.yml
+#    - include_tasks: thinkpad/e531.yml
+#    - include_tasks: thinkpad/fingerprint_gui.yml
+
+# ---- Vagrant guest provisioners: vagrant/ (run inside a Vagrant VM) ---------
+#    - include_tasks: vagrant/tasks_vagrant_php_xdebug.yml
+#    - include_tasks: vagrant/tasks_vagrant_apache2_devsites.yml
+#    - include_tasks: vagrant/tasks_devsites_etc_hosts.yml
+#    - include_tasks: vagrant/tasks_vagrant_siteprovisioners.yml
+#    - include_tasks: vagrant/tasks_vagrant_write_tools.yml
+#    - include_tasks: vagrant/tasks_vagrant_import_mysqldb_databag.yml
+
+# ---- Ruby internals (normally use tasks_ruby.yml wrapper) -------------------
+#    - include_tasks: ruby/ch_ruby.yml
+#    - include_tasks: ruby/ruby_install.yml
+#    - include_tasks: ruby/ruby.yml
+
+# =============================================================================
+# Retired recipes
+# =============================================================================
+# Dead upstreams or repos incompatible with modern Ubuntu/apt-secure have been
+# moved to obsolete_tasks/ (recoverable there, but no longer on the menu):
+#   skype, slack_client, viber, hipchat_client, robomongo, atom, brackets_io,
+#   lighttable, microsoft_visual_studio_code (old deb; use tasks_vscode.yml),
+#   truecrypt, webmin (DSA-1024 key rejected), pritunl, openfortigui (VPN repos
+#   unsupported on 26.04), terraform (use tasks_tfenv.yml), plus older EOL
+#   stacks (mongodb, mysql, nodejs, php, java, jetbrains, docker-machine, ...).
+# VPN clients: pritunl/openfortigui are retired; see obsolete_tasks/ if needed.
 
 
   handlers:
